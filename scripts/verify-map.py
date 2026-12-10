@@ -1,18 +1,56 @@
 #!/usr/bin/env python3
-"""Check the local map catalog, coordinate and vehicle linkage, and tile coverage."""
-import json,pathlib,math
+"""Check the map catalog, lazy detail split, vehicle linkage and exact local asset coverage."""
+import argparse,json,pathlib,math,re,xml.etree.ElementTree as ET
 ROOT=pathlib.Path(__file__).resolve().parents[1]
+parser=argparse.ArgumentParser()
+parser.add_argument('--allow-missing-media',action='store_true',help='Development only: report outstanding downloads instead of failing.')
+args=parser.parse_args()
 def load(name):return json.loads((ROOT/name).read_text())
 cat=load('data/map/catalog.json'); dist=load('data/map/vehicle-distribution.json'); tiles=load('assets/map/tile-manifest.json')
-rows=cat['markers'];by={m['id']:m for m in rows}
+rows=cat['markers'];by={str(m['id']):m for m in rows}
 assert len(rows)==len(by)==cat['meta']['markerCount']
 cats={c['key']:c for g in cat['groups'] for c in g['categories']}
 assert len(cats)==cat['meta']['categoryCount']
+sprite=load('assets/map/point-sprite.json')
+assert set(sprite['icons'])==set(cats)
+assert all(0<=x<=sprite['width']-sprite['cell'] and 0<=y<=sprite['height']-sprite['cell'] for x,y in sprite['icons'].values())
+assert (ROOT/'assets/map/point-sprite.png').read_bytes()[:8]==b'\x89PNG\r\n\x1a\n'
+source=[m for m in rows if not m.get('supplementalFixed')]
+assert len(source)==cat['meta']['catalogMarkerCount']
+assert sum(c['count'] for c in cats.values())==len(source)
+assert sum('supplement' in m for m in rows)==cat['meta']['supplementDescriptionCount']
+for c in cats.values():
+ assert c['count']==sum(m['key']==c['key'] and not m.get('supplementalFixed') for m in rows),c['key']
+media=set(c['icon'] for c in cats.values() if c.get('icon'))
 for m in rows:
  assert m['key'] in cats and math.isfinite(m['x']) and math.isfinite(m['y'])
- if m.get('image'):assert (ROOT/m['image']).is_file()
+ if m.get('image'):
+  assert m['gallery'][0]==m['image'],m['id']
+ media.update(m.get('gallery') or [])
+ media.update((m.get('supplement') or {}).get('gallery') or [])
+ if m.get('vehicleImage'):assert (ROOT/m['vehicleImage']).is_file()
+for p in media:
+ assert p.startswith('assets/map/point-media/') and '..' not in p,p
+failing=[]
+for p in sorted(media):
+ f=ROOT/p
+ if not f.is_file():failing.append(p);continue
+ with f.open('rb') as h: sig=h.read(12)
+ if f.suffix=='.svg':
+  assert ET.fromstring(f.read_text()).tag.endswith('svg'),p
+ else:assert sig.startswith((b'\xff\xd8',b'RIFF',b'\x89PNG',b'GIF8')),p
+if failing:
+ print('Outstanding image files:',len(failing))
+ if not args.allow_missing_media:raise AssertionError(failing[:12])
+# lossless category bundle: no field lost when extracting the fast index
+idx=load('data/map/catalog-index.json')
+assert idx['meta']==cat['meta'] and idx['groups']==cat['groups']
+assert len(idx['markers'])==len(rows)
+bundles={k:load('data/map/details/'+k+'.json') for k in cats}
+for x,y in zip(rows,idx['markers']):
+ assert {**y,**bundles[x['key']][str(x['id'])]}==x,x['id']
 for slug,record in dist.items():
- for id in record['fixedIds']:assert by[id]['vehicle']==slug
+ for id in record['fixedIds']:assert by[str(id)]['vehicle']==slug
  for s in record.get('samples',[]):assert math.isfinite(s['x']) and math.isfinite(s['y'])
 missing={tuple(a) for a in tiles['missing']}
 n=0
@@ -32,5 +70,6 @@ for e in index['entries']:
   d=dist[e['vehicleSlug']]
   assert (d['heatId'],d['sampleCount'],d['reportedFixedCount'])==(e['heatId'],e['sampleCount'],e['fixedCount'])
 print('PASS heat index:',index['meta'])
-print('PASS map:',len(rows),'markers,',len(cats),'categories,',sum(len(x['fixedIds']) for x in dist.values()),'linked fixed locations,',n,'local raster tiles')
+print('PASS map:',len(source),'source markers,',len(rows)-len(source),'independent fixed points,',len(cats),'categories,',cat['meta']['supplementDescriptionCount'],'supplement descriptions')
+print('Point artwork files:',len(media)-len(failing),'of',len(media),'present; local raster tiles',n)
 print('Imported actual sighting samples:',sum(len(x.get('samples') or []) for x in dist.values()))
