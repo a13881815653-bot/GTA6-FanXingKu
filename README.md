@@ -29,7 +29,9 @@
 python3 -m http.server 8000
 ```
 
-浏览器访问 `http://localhost:8000/`。也可以部署至静态站点托管服务。仓库为私有，尚未公开发布。
+浏览器访问 `http://localhost:8000/`。也可以部署至静态站点托管服务。仓库已设为公开，并通过 GitHub Pages 发布：
+
+**[打开 GTA6 繁星库](https://a13881815653-bot.github.io/GTA6-FanXingKu/)**
 
 ## 数据结构
 
