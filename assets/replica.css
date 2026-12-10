@@ -26,3 +26,15 @@ body.sidebar-collapsed{--sidebar:64px}.sidebar-collapsed .side-head{justify-cont
 .panel .kv dd.speed-value{color:#25e681}
 @media(min-width:768px){html{scrollbar-width:auto;scrollbar-gutter:stable}html::-webkit-scrollbar{width:12px}html::-webkit-scrollbar-thumb{background:rgba(255,224,250,.42);border:3px solid transparent;background-clip:padding-box;border-radius:8px}html::-webkit-scrollbar-track{background:rgba(0,0,0,.16)}.sort-controls #toggle-filter{width:81px;padding:0 8px}.gallery .thumbs{gap:10px}}
 @media(max-width:767px){.detail-heading-row .en{padding-bottom:8px}.detail-intro{margin-bottom:16px}.controls{gap:13px}.search-form{margin-top:-1px}.chips{column-gap:8px}.sort-controls #toggle-filter{width:73px}.panel .kv dd{font-size:14px}.panel h2{margin-bottom:18px}}
+/* Vehicle description: Chinese first, English below, structured acquisition clues. */
+.vehicle-introduction h2{margin:0 0 16.7px}
+.vehicle-introduction .section-icon{width:18px;height:18px;flex:none;color:var(--accent)}
+.vehicle-introduction-content{display:flex;flex-direction:column;gap:13.2px;color:#e7d8ea}
+.vehicle-introduction-content p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+.vehicle-introduction-content .intro-zh{font-size:15.4px;color:rgba(255,255,255,.9)}
+.vehicle-introduction-content .intro-en{font-size:13.2px;color:#cbb6d1;line-height:1.45}
+.acquisition-clues{border-top:1px solid rgba(255,224,250,.14);padding-top:8.8px;display:grid;gap:8.8px}
+.acquisition-clue{display:flex;align-items:flex-start;gap:8.8px;font-size:13.2px;line-height:1.45;color:rgba(255,255,255,.85)}
+.clue-label{flex:none;padding:2px 7px;background:rgba(22,10,28,.65);border:1px solid rgba(255,224,250,.12);border-radius:4px;font-size:10px;font-weight:700;line-height:1.45}
+.clue-text{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:767px){.vehicle-introduction-content{gap:12px}.vehicle-introduction-content .intro-zh,.vehicle-introduction-content .intro-en,.acquisition-clue{font-size:12px}}
