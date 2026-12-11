@@ -20,7 +20,6 @@ jobs:
         run: |
           python3 scripts/verify.py
           python3 scripts/verify-map.py
-          python3 scripts/verify-model3d.py
           python3 scripts/import-published-observations.py --verify
       - name: Build size-safe static site
         run: python3 scripts/build-pages.py --output _site --budget 350000000 --max-files 7500
@@ -59,7 +58,8 @@ jobs:
                   assert meta['commit']==expected,meta
                   assert meta['fileCount']<=7500 and meta['payloadBytes']<350000000,meta
                   html=fetch(base+'?v='+expected)
-                  assert b'assets/map/map.js' in html and b'assets/map/observations.js' in html and b'assets/model3d/viewer.js' in html
+                  assert b'assets/map/map.js' in html and b'assets/map/observations.js' in html
+                  assert b'assets/model3d/' not in html and b'#/models' not in html
                   assert json.loads(fetch(base+'data/map/heat-index.json?v='+expected))['entries']
                   heat_bytes=fetch(base+'data/map/heat-data.json?v='+expected)
                   heat=json.loads(heat_bytes)
@@ -71,26 +71,9 @@ jobs:
                   assert sum(len(r.get('spots',[])) for r in records.values())==meta['heatSpotCount']
                   hosting=json.loads(fetch(base+'data/map/photo-hosting.json?v='+expected))
                   assert len(hosting['externalPaths'])==meta['externalPhotoCount']
-                  assert len(hosting['externalModelPaths'])==meta['externalModelCount']
                   assert len(hosting['externalHeatPaths'])==meta['externalHeatCount']
-                  model_bytes=fetch(base+'data/model3d/manifest.json?v='+expected)
-                  model_manifest=json.loads(model_bytes)
-                  assert model_manifest['format']=='fanxing-model3d-v1'
-                  assert hashlib.sha256(model_bytes).hexdigest()==meta['modelManifestSha256']
-                  remote=model_manifest.get('remote')
-                  if remote:
-                      assert remote['assetRoot']==meta['remoteModelAssetRoot']
-                      assert len(remote['bindings'])==meta['remoteModelBindingCount']
-                      assert sum(len(v) for v in remote['models'].values())==meta['remoteModelFileCount']
-                      assert len(remote['textures'])==meta['remoteModelTextureCount']
-                      assert len(remote.get('wheels',{}).get('components',{}))==meta['remoteWheelComponentCount']
-                      assert sum(v['status']=='mounted' for v in remote.get('wheels',{}).get('mounts',{}).values())==meta['remoteWheelMountedCount']
-                      for item in meta['remoteModelSamples']:
-                          data=fetch(remote['assetRoot']+urllib.parse.quote(item['path'],safe='/'))
-                          assert len(data)==item['bytes'] and hashlib.sha256(data).hexdigest()==item['sha256'],item['path']
                   assert json.loads(fetch(base+'data/map/observations-published.json?v='+expected))['format']=='fanxing-published-sightings-v1'
                   for item,root in [(meta['localPhoto'],base),(meta['remotePhoto'],hosting['rawBase']),
-                                    (meta['localModel'],base),(meta['remoteModel'],hosting['rawBase']),
                                     (meta['localHeat'],base),(meta['remoteHeat'],hosting['rawBase'])]:
                       if item:
                           data=fetch(root+urllib.parse.quote(item['path'],safe='/'))
