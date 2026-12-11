@@ -392,7 +392,6 @@ const content=document.querySelector('#map-panel-content');const box=document.qu
   content.querySelectorAll('[data-point-image]').forEach(b=>b.onclick=()=>openGallery(b.dataset.galleryKind==='supplement'?current.supplement?.gallery:current.gallery,+b.dataset.pointImage));
   content.querySelectorAll('.point-gallery img').forEach(i=>i.addEventListener('error',()=>{let button=i.closest('button');if(button){button.classList.add('image-unavailable');button.disabled=true;button.textContent='图片暂未导入'}}));
  }
- const archiveKey='fanxing-map-archive-v1';
  function mapArchive(){
   return {
    format:'fanxing-map-progress',
@@ -445,7 +444,7 @@ const content=document.querySelector('#map-panel-content');const box=document.qu
  }
  let archiveStatus='';
  function archiveControls(){
-  return '<div class="map-panel-block"><h3>地图存档</h3><p class="map-muted">存档包含已完成和已收藏的点位。导入会合并现有进度。</p><div class="map-archive-actions"><button class="map-action" id="map-archive-save">保存本机存档</button><button class="map-action" id="map-archive-restore">恢复本机存档</button><button class="map-action" id="map-archive-export">导出 JSON 文件</button><button class="map-action" id="map-archive-import">导入 JSON 文件</button><button class="map-action" id="map-archive-clear">清除进度</button></div><input type="file" id="map-archive-file" accept=".json,application/json" hidden><p class="map-muted" id="map-archive-status" role="status">'+H(archiveStatus)+'</p></div>';
+  return '<div class="map-panel-block"><h3>地图存档</h3><p class="map-muted">存档包含已完成和已收藏的点位。导入会合并现有进度。</p><div class="map-archive-actions"><button class="map-action" id="map-archive-export">导出 JSON 文件</button><button class="map-action" id="map-archive-import">导入 JSON 文件</button><button class="map-action" id="map-archive-clear">清除进度</button></div><input type="file" id="map-archive-file" accept=".json,application/json" hidden><p class="map-muted" id="map-archive-status" role="status">'+H(archiveStatus)+'</p></div>';
  }
  function bindArchive(){
   const control=id=>content.querySelector('#map-archive-'+id);
@@ -477,19 +476,6 @@ const content=document.querySelector('#map-panel-content');const box=document.qu
   function run(action){
    try{action()}catch(error){report(error instanceof SyntaxError?'无法读取 JSON 文件。':error.message||'操作失败，请检查浏览器的存储权限。')}
   }
-  control('save').onclick=()=>run(()=>{
-   if(localStorage.getItem(archiveKey)!==null&&!confirm('覆盖上一次保存的本机存档？'))return;
-   localStorage.setItem(archiveKey,JSON.stringify(mapArchive()));
-   report('已保存本机存档。');
-  });
-  control('restore').onclick=()=>run(()=>{
-   const raw=localStorage.getItem(archiveKey);
-   if(!raw){report('还没有保存本机存档。');return;}
-   const {completed,checklist,skipped}=readArchive(raw);
-   if(confirm('使用本机存档替换当前的已完成和已收藏点位？')){
-    apply(completed,checklist,'已恢复本机存档。'+(skipped?'跳过 '+skipped+' 条未匹配记录。':''));
-   }
-  });
   control('export').onclick=()=>run(()=>{
    const archive=mapArchive();
    const url=URL.createObjectURL(new Blob([JSON.stringify(archive,null,2)],{type:'application/json'}));
@@ -527,7 +513,7 @@ const content=document.querySelector('#map-panel-content');const box=document.qu
   };
   control('clear').onclick=()=>run(()=>{
    if(!prefs.completed.length&&!prefs.checklist.length){report('当前没有需要清除的点位进度。');return;}
-   if(confirm('清除地图上的已完成和已收藏记录？已保存的本机存档可以恢复。')){
+   if(confirm('清除地图上的已完成和已收藏记录？如需备份，请先取消并导出 JSON 文件。')){
     apply([],[],'已清除当前地图进度。');
    }
   });
