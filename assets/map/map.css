@@ -71,3 +71,16 @@ body.map-mode{--sidebar:56px;overflow:hidden}
 .map-observation-status{font-size:11px;font-weight:700;margin-top:4px}.map-observation-status.local{color:#e6a5ff}.map-observation-status.published{color:#6ee5d5}
 .sighting-pick-banner{position:absolute;top:90px;left:50%;transform:translateX(-50%);min-width:150px;max-width:calc(100% - 90px);width:max-content;z-index:6;border:1px solid #f6c6fd99;border-radius:10px;padding:8px;background:#35203de8;color:white;font-size:12px}.sighting-pick-banner[hidden]{display:none}.sighting-pick-banner button{margin-left:4px;padding:4px 6px;background:#75537e;color:white;border:none;border-radius:5px}.sighting-draft-marker{display:grid;place-items:center;box-sizing:border-box;width:25px;height:25px;border:2px dashed white;border-radius:50%;background:#8549c0b8;color:white;font-size:20px;font-weight:800;pointer-events:none;line-height:1}
 @media(max-width:420px){.map-tabstrip button{font-size:10px;padding:8px 2px}.map-tabstrip #map-close-panel{padding:6px 3px}.sighting-pick-banner{top:104px}}
+
+/* Reference distribution from local verified fixed points (separate from sightings). */
+.heat-map-tools{max-width:calc(100% - 14px);flex-wrap:wrap;justify-content:flex-end}
+.heat-map-tools button:disabled{opacity:.43;cursor:not-allowed}
+.heat-legend{flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 20px);gap:6px}
+.reference-gradient{display:inline-flex;align-items:center;gap:6px;color:#e4d7e8;font-size:10px;white-space:nowrap}
+.reference-gradient .heat-gradient{display:inline-block;width:88px;background:linear-gradient(90deg,#2564df,#11c9e8,#2ee091,#ffe04a,#ff8a1b,#f73529)}
+.reference-gradient[hidden],.heat-legend [hidden]{display:none!important}
+.reference-legend-state{font-size:10px;white-space:nowrap}
+.reference-panel-summary{padding:0 0 8px}.reference-panel-summary .reference-gradient{display:flex;margin:9px 0 8px;gap:7px}.reference-panel-summary .map-action{width:100%;margin:0 0 8px;background:#28665f;border:1px solid #76c9b77a}.reference-panel-summary .map-action.active{background:#377e70;border-color:#a4e5d6}
+#map-reference-group{width:100%;margin:0;padding:8px 10px;color:#eee0f3;background:#2c2036;border:1px solid #4e3a60;border-radius:8px}
+.heat-catalog-tabs{gap:5px}.heat-catalog-tabs button{padding:9px 6px;font-size:12px;white-space:nowrap}.reference-selection-content{min-width:0;flex:1}.reference-selection-legend{margin-top:4px}.map-selection-box button{flex:none}
+@media(max-width:420px){.heat-map-tools{gap:1px}.heat-map-tools button{padding:6px 5px;font-size:11px}.heat-legend{font-size:9px;gap:4px;padding:5px}.reference-gradient{font-size:9px;gap:4px}.reference-gradient .heat-gradient{width:62px}.reference-legend-state{font-size:9px}.map-selection-box .reference-selection-legend{margin-top:3px}.heat-catalog-tabs button{font-size:11px;padding:8px 4px}}

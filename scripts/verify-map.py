@@ -59,6 +59,11 @@ for file in (ROOT/'data/vehicles').glob('*.json'):
 for slug,record in dist.items():
  for id in record['fixedIds']:assert by[str(id)]['vehicle']==slug
  for s in record.get('samples',[]):assert math.isfinite(s['x']) and math.isfinite(s['y'])
+# Reference heat is derived from fixed IDs only, not reported sighting totals.
+ref_ids={str(id) for record in dist.values() for id in record['fixedIds']}
+ref_xy={(by[id]['x'],by[id]['y']) for id in ref_ids}
+ref_vehicles=sum(bool(record['fixedIds']) for record in dist.values())
+print('PASS reference heat:',ref_vehicles,'linked vehicle models;',len(ref_ids),'fixed marker IDs;',len(ref_xy),'unique coordinates')
 missing={tuple(a) for a in tiles['missing']}
 n=0
 for theme in ('day','night'):
