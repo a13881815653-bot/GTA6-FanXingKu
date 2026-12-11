@@ -147,3 +147,19 @@ body.sidebar-collapsed{--sidebar:64px}.sidebar-collapsed .side-head{justify-cont
  .sidebar-collapsed .side-nav-group>summary span,
  .sidebar-collapsed .side-nav-group>summary i{display:none}
 }
+
+.vehicle-tool-links,.vehicle-tool-jumps,.vehicle-acquisition{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 0}
+.vehicle-tool .vehicle-tool-search input,.vehicle-tool #vehicle-compare-search{width:min(100%,420px)}
+.vehicle-rank-list{max-height:min(65vh,720px);overflow:auto}
+.vehicle-tool-row{display:flex;align-items:center;gap:10px;background:var(--db-card-bg,#342139);padding:8px 10px;margin:5px 0;border-radius:8px;color:inherit;text-decoration:none}
+.vehicle-tool-row[hidden]{display:none}
+.vehicle-tool-row img{width:82px;height:54px;object-fit:contain;border-radius:6px}
+.vehicle-tool-row span,.vehicle-tool-row a{flex:1;min-width:0}
+.vehicle-tool-row small{display:block;opacity:.8}
+.vehicle-tool-row strong,.vehicle-tool-row button{flex:none}
+.vehicle-compare-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.vehicle-compare-cards img{width:100%;height:clamp(88px,20vw,180px);object-fit:contain}
+.vehicle-compare-cards strong{display:block}
+.vehicle-compare-table{width:100%;border-collapse:collapse;margin-bottom:14px}
+.vehicle-compare-table :is(th,td){padding:8px;border-bottom:1px solid var(--db-divider,#674b69);text-align:left}
+.vehicle-tool #vehicle-compare-picker summary{cursor:pointer;font-weight:700}

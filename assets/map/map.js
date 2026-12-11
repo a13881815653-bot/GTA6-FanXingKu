@@ -212,7 +212,12 @@ window.FanxingMap=(()=>{
  const mapTabs=[['settings','map','地图选择'],['categories','categories','类别'],['details','details','详情'],['checklist','checklist','清单']];
  const railHTML=()=>'<nav class="map-site-rail" id="map-site-rail" aria-label="地图快捷导航"><button class="map-rail-brand" id="map-rail-menu" aria-label="展开网站导航" title="展开网站导航">✦</button><div class="map-rail-main"><button id="map-rail-search" title="搜索点位" aria-label="搜索点位">'+mi('search')+'</button><a href="#/" title="返回载具数据库" aria-label="返回载具数据库">'+mi('home')+'</a><button data-rail-tab="categories" class="active" title="互动地图" aria-label="互动地图">'+mi('map')+'</button><button data-rail-tab="details" title="点位详情" aria-label="点位详情">'+mi('details')+'</button><button data-rail-tab="checklist" title="点位清单" aria-label="点位清单">'+mi('checklist')+'</button><button data-rail-tab="sightings" title="独立目击记录" aria-label="独立目击记录">'+mi('sightings')+'</button></div><div class="map-rail-bottom"><button data-rail-tab="settings" title="地图设置" aria-label="地图设置">'+mi('settings')+'</button><a href="#/" title="返回载具图鉴" aria-label="返回载具图鉴">'+mi('exit')+'</a></div></nav>';
  const fullHTML=()=>'<main id="main" class="full-map"><div id="full-map-canvas"></div><div class="map-loading" id="full-map-loading">正在加载互动地图…</div><aside class="map-control-panel" id="map-control-panel"><div class="map-tabstrip">'+mapTabs.map(([t,icon,label])=>'<button data-map-tab="'+t+'" title="'+label+'">'+mi(icon)+'<span>'+label+'</span></button>').join('')+'<button id="map-close-panel" title="收起侧边栏" aria-label="收起侧边栏">'+mi('left')+'</button></div><div class="map-panel-content" id="map-panel-content"></div></aside><nav class="map-compact-rail" aria-label="收缩地图导航"><button id="map-open-panel" hidden aria-label="展开地图侧栏" title="展开地图侧栏">'+mi('right')+'</button>'+mapTabs.map(([t,icon,label])=>'<button data-compact-tab="'+t+'" title="'+label+'" aria-label="'+label+'">'+mi(icon)+'</button>').join('')+'</nav><div class="map-navigation"><button id="map-zoom-in" aria-label="放大">+</button><button id="map-zoom-out" aria-label="缩小">−</button><button id="map-north" aria-label="回正方向">⇧</button><button id="map-home" aria-label="回到全图">◎</button><button id="map-pitch" aria-label="切换底图倾斜视角" title="倾斜视角 · 放大后显示3D地形与建筑">倾斜</button></div><div id="map-location-name" class="map-location-name" hidden aria-label="当前地图区域"></div><div id="map-selection-box" class="map-selection-box" hidden></div><div id="sighting-pick-banner" class="sighting-pick-banner" hidden>点击实际目击位置（不自动保存） <button id="cancel-sighting-pick">取消</button></div><div class="map-tool-banner" id="map-route-banner" hidden><span>点击地图添加路线节点</span><button id="map-route-finish">完成</button><button id="map-route-undo-float">撤销</button></div><div class="map-coords" id="map-coords"></div><div class="map-scale" id="map-scale" aria-label="游戏坐标比例尺"><span></span><i></i></div><div class="map-native-notice" id="map-native-notice" hidden>底图已超过原生清晰度</div><dialog id="map-image-dialog" class="map-image-dialog"><button class="map-image-close" aria-label="关闭图片">×</button><button class="map-image-prev" aria-label="上一张">‹</button><img alt="点位大图"><button class="map-image-next" aria-label="下一张">›</button><div class="map-image-count"></div></dialog></main>';
- async function open(params,app){let serial=generation;document.body.classList.add('map-mode');app.innerHTML=fullHTML();document.body.insertAdjacentHTML('beforeend',railHTML());document.title='GTA 6 互动地图 · GTA6繁星库';let header=document.querySelector('#header-crumb');if(header)header.textContent='GTA 6 互动地图';try{const data=await loadData();if(serial!==generation||!document.querySelector('#full-map-canvas'))return;let heatId=params.get('heat')||'',vehicle=params.get('vehicle')||data.heatById.get(heatId)?.vehicleSlug||'',target=params.get('point')||'',selected=new Set(prefs.selected.filter(k=>data.categoryByKey.has(k))),tab=params.get('collect')==='1'?'sightings':params.get('tab')==='categories'?'categories':params.get('tab')==='settings'||params.get('vehicle')||params.get('reference')?'settings':'categories',query='',heatGroup='',heatMode=params.get('reference')?'reference':heatId||hasHeat(data,vehicle)||(!vehicle&&Object.keys(data.heatData).length)?'heat':'reference',referenceGroup='',referenceAll=params.get('reference')==='all'&&!vehicle&&!heatId,referenceOnly=params.get('reference')==='vehicle'&&!!vehicle,showOnly=false,current=null,selectedLabel=null,collapsedGroups=new Set(),categoryQuery='',categoryListKey='',categoryListQuery='',categoryListPage=1,categoryOnlyPending=false;const d=tab!=='categories'&&params.get('vehicle')&&selectPreview?.slug===vehicle?selectPreview:null;for(const guideType of (params.get('type')||'').split(','))if(data.categoryByKey.has(guideType))selected.add(guideType);const directHeat=!!heatId&&tab==='categories'&&!referenceAll&&!target&&!wideHeat(data,vehicle,heatId);let rec=await createMap(document.querySelector('#full-map-canvas'),data,{theme:prefs.theme,pitch:prefs.pitch,center:d?.center,zoom:d?.zoom});if(serial!==generation){rec.dispose();return}const map=rec.map;routeMap=map;document.querySelector('#full-map-loading').remove();
+ async function open(params,app){
+  try{
+   const latest=JSON.parse(localStorage.getItem(storeKey)||'{}');
+   if(Array.isArray(latest.completed))prefs.completed=latest.completed.map(String);
+  }catch{}
+  let serial=generation;document.body.classList.add('map-mode');app.innerHTML=fullHTML();document.body.insertAdjacentHTML('beforeend',railHTML());document.title='GTA 6 互动地图 · GTA6繁星库';let header=document.querySelector('#header-crumb');if(header)header.textContent='GTA 6 互动地图';try{const data=await loadData();if(serial!==generation||!document.querySelector('#full-map-canvas'))return;let heatId=params.get('heat')||'',vehicle=params.get('vehicle')||data.heatById.get(heatId)?.vehicleSlug||'',target=params.get('point')||'',selected=new Set(prefs.selected.filter(k=>data.categoryByKey.has(k))),tab=params.get('collect')==='1'?'sightings':params.get('tab')==='categories'?'categories':params.get('tab')==='settings'||params.get('vehicle')||params.get('reference')?'settings':'categories',query='',heatGroup='',heatMode=params.get('reference')?'reference':heatId||hasHeat(data,vehicle)||(!vehicle&&Object.keys(data.heatData).length)?'heat':'reference',referenceGroup='',referenceAll=params.get('reference')==='all'&&!vehicle&&!heatId,referenceOnly=params.get('reference')==='vehicle'&&!!vehicle,showOnly=false,current=null,selectedLabel=null,collapsedGroups=new Set(),categoryQuery='',categoryListKey='',categoryListQuery='',categoryListPage=1,categoryOnlyPending=false;const d=tab!=='categories'&&params.get('vehicle')&&selectPreview?.slug===vehicle?selectPreview:null;for(const guideType of (params.get('type')||'').split(','))if(data.categoryByKey.has(guideType))selected.add(guideType);const directHeat=!!heatId&&tab==='categories'&&!referenceAll&&!target&&!wideHeat(data,vehicle,heatId);let rec=await createMap(document.querySelector('#full-map-canvas'),data,{theme:prefs.theme,pitch:prefs.pitch,center:d?.center,zoom:d?.zoom});if(serial!==generation){rec.dispose();return}const map=rec.map;routeMap=map;document.querySelector('#full-map-loading').remove();
  const animalSlug=params.get('animal');
  if(animalSlug&&/^[a-z0-9-]+$/.test(animalSlug)){
   loadJSON('data/map/guide-animals.json').then(records=>{
@@ -387,10 +392,110 @@ const content=document.querySelector('#map-panel-content');const box=document.qu
   content.querySelectorAll('[data-point-image]').forEach(b=>b.onclick=()=>openGallery(b.dataset.galleryKind==='supplement'?current.supplement?.gallery:current.gallery,+b.dataset.pointImage));
   content.querySelectorAll('.point-gallery img').forEach(i=>i.addEventListener('error',()=>{let button=i.closest('button');if(button){button.classList.add('image-unavailable');button.disabled=true;button.textContent='图片暂未导入'}}));
  }
+ const archiveKey='fanxing-map-archive-v1';
+ function mapArchive(){
+  return {
+   format:'fanxing-map-progress',
+   version:1,
+   savedAt:new Date().toISOString(),
+   completed:[...new Set(prefs.completed)],
+   checklist:[...new Set(prefs.checklist)]
+  };
+ }
+ function readArchive(raw){
+  const archive=JSON.parse(raw);
+  if(archive?.format!=='fanxing-map-progress'||archive.version!==1)throw Error('请选择繁星库地图存档（版本 1）。');
+  let skipped=0;
+  function markerIds(values){
+   if(!Array.isArray(values)||values.some(id=>typeof id!=='string'&&!Number.isSafeInteger(id)))throw Error('文件中的点位记录格式不正确。');
+   return [...new Set(values.map(String))].filter(id=>{
+    if(data.markerById.has(id))return true;
+    skipped++;
+    return false;
+   });
+  }
+  const completed=markerIds(archive.completed),checklist=markerIds(archive.checklist);
+  if(skipped&&!completed.length&&!checklist.length)throw Error('文件中的点位在繁星库里均无对应记录。');
+  return {completed,checklist,skipped};
+ }
+ let archiveStatus='';
+ function archiveControls(){
+  return '<div class="map-panel-block"><h3>地图存档</h3><p class="map-muted">存档包含已完成和已收藏的点位。导入会合并现有进度。</p><div class="map-archive-actions"><button class="map-action" id="map-archive-save">保存本机存档</button><button class="map-action" id="map-archive-restore">恢复本机存档</button><button class="map-action" id="map-archive-export">导出 JSON</button><button class="map-action" id="map-archive-import">导入 JSON</button><button class="map-action" id="map-archive-clear">清除进度</button></div><input type="file" id="map-archive-file" accept=".json,application/json" hidden><p class="map-muted" id="map-archive-status" role="status">'+H(archiveStatus)+'</p></div>';
+ }
+ function bindArchive(){
+  const control=id=>content.querySelector('#map-archive-'+id);
+  function report(message){
+   archiveStatus=message;
+   const status=control('status');
+   if(status)status.textContent=message;
+  }
+  function apply(completed,checklist,message){
+   const next={...prefs,completed,checklist};
+   localStorage.setItem(storeKey,JSON.stringify(next));
+   prefs=next;
+   archiveStatus=message;
+   setSelectedLabel(current);
+   refresh();
+   render();
+  }
+  function run(action){
+   try{action()}catch(error){report(error instanceof SyntaxError?'无法读取 JSON 文件。':error.message||'操作失败，请检查浏览器的存储权限。')}
+  }
+  control('save').onclick=()=>run(()=>{
+   if(localStorage.getItem(archiveKey)!==null&&!confirm('覆盖上一次保存的本机存档？'))return;
+   localStorage.setItem(archiveKey,JSON.stringify(mapArchive()));
+   report('已保存本机存档。');
+  });
+  control('restore').onclick=()=>run(()=>{
+   const raw=localStorage.getItem(archiveKey);
+   if(!raw){report('还没有保存本机存档。');return;}
+   const {completed,checklist,skipped}=readArchive(raw);
+   if(confirm('使用本机存档替换当前的已完成和已收藏点位？')){
+    apply(completed,checklist,'已恢复本机存档。'+(skipped?'跳过 '+skipped+' 条未匹配记录。':''));
+   }
+  });
+  control('export').onclick=()=>{
+   const archive=mapArchive();
+   const url=URL.createObjectURL(new Blob([JSON.stringify(archive,null,2)],{type:'application/json'}));
+   const link=document.createElement('a');
+   link.href=url;
+   link.download='fanxing-map-progress-'+archive.savedAt.slice(0,10)+'.json';
+   document.body.append(link);
+   link.click();
+   link.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),1000);
+   report('已生成地图存档文件。');
+  };
+  const fileInput=control('file');
+  control('import').onclick=()=>fileInput.click();
+  fileInput.onchange=async()=>{
+   const file=fileInput.files[0];
+   fileInput.value='';
+   if(!file)return;
+   if(file.size>2*1024*1024){report('存档文件超过 2 MB。');return;}
+   let raw;
+   try{raw=await file.text()}catch{report('无法读取存档文件。');return;}
+   if(serial!==generation||tab!=='checklist')return;
+   run(()=>{
+    const {completed,checklist,skipped}=readArchive(raw);
+    const mergedCompleted=[...new Set([...prefs.completed,...completed])];
+    const mergedChecklist=[...new Set([...prefs.checklist,...checklist])];
+    const addedCompleted=mergedCompleted.length-new Set(prefs.completed).size;
+    const addedChecklist=mergedChecklist.length-new Set(prefs.checklist).size;
+    apply(mergedCompleted,mergedChecklist,'已导入，新增 '+addedCompleted+' 个已完成点位和 '+addedChecklist+' 个已收藏点位。'+(skipped?'跳过 '+skipped+' 条未匹配记录。':''));
+   });
+  };
+  control('clear').onclick=()=>run(()=>{
+   if(!prefs.completed.length&&!prefs.checklist.length){report('当前没有需要清除的点位进度。');return;}
+   if(confirm('清除地图上的已完成和已收藏记录？已保存的本机存档可以恢复。')){
+    apply([],[],'已清除当前地图进度。');
+   }
+  });
+ }
  function render(){if(tab==='sightings'){renderSightings();return}if(tab==='settings'){const count=data.catalog.meta.catalogMarkerCount||data.catalog.meta.markerCount;content.innerHTML='<div class="map-panel-block map-local-summary"><span>点位进度保存在当前浏览器</span><button class="map-action" id="map-observation-entry">独立目击</button></div><div class="map-panel-block"><span class="map-panel-caption">1）选择地图范围</span><div class="map-game-choice map-game-selected"><strong>GTA VI</strong><small>雷奥奈达州</small><span>✓</span></div></div><div class="map-panel-block"><span class="map-panel-caption">2）选择底图风格</span><div class="map-theme-buttons"><button data-full-theme="day" class="'+(prefs.theme==='day'?'active':'')+'">▧ 白天地图</button><button data-full-theme="night" class="'+(prefs.theme==='night'?'active':'')+'">▧ 夜间地图</button></div><label class="map-switch"><span>3D 地形与建筑 <small>放大后按需加载</small></span><input type="checkbox" id="mesh3d-toggle" '+(prefs.mesh3d?'checked':'')+'></label><label class="map-switch">立体倾斜视角 <input type="checkbox" id="pitch-toggle" '+(prefs.pitch?'checked':'')+'></label><label class="map-switch"><span>放大自动倾斜 <small>相机视角</small></span><input type="checkbox" id="auto-tilt-toggle" '+(prefs.autoTilt?'checked':'')+'></label><label class="map-switch"><span>点位名称 <small>高倍显示</small></span><input type="checkbox" id="point-name-toggle" '+(prefs.pointLabels?'checked':'')+'></label><label class="map-switch">显示目击热力 <input type="checkbox" id="sighting-heat-toggle" '+(prefs.sightingHeat!==false&&!referenceOnly&&hasHeat(data,vehicle,heatId)&&observationMode(vehicle)==='publisher'?'checked':'')+' '+(referenceOnly||!hasHeat(data,vehicle,heatId)||observationMode(vehicle)!=='publisher'?'disabled':'')+'></label><label class="map-switch">参考热力（固定点密度） <input type="checkbox" id="fixed-density-toggle" '+(prefs.referenceDensity&&referenceAvailable(data,vehicle,heatId,referenceAll,referenceOnly)?'checked':'')+' '+(!referenceAvailable(data,vehicle,heatId,referenceAll,referenceOnly)?'disabled':'')+'></label><label class="map-switch">显示固定点位 <input type="checkbox" id="fixed-markers-toggle" '+((referenceAll?prefs.referenceOverviewMarkers:prefs.referenceMarkers)&&referenceFixed(data,vehicle,referenceAll).length?'checked':'')+' '+(!referenceFixed(data,vehicle,referenceAll).length?'disabled':'')+'></label><label class="map-switch">地图地名 <input type="checkbox" id="region-label-toggle" '+(prefs.labels?'checked':'')+'></label><p class="map-muted">立体视角为底图相机倾斜；真实建筑、高程及县域边界资源尚未导入。</p></div><div class="map-panel-block"><span class="map-panel-caption">3）游戏区域</span><div class="map-info-row">雷奥奈达州 <small>Leonida</small></div><p class="map-muted">'+H(count)+' 个点位 · '+H(data.catalog.meta.categoryCount)+' 个类别</p>'+regionMarkup(data)+'</div><div class="map-panel-block map-state-summary"><h3>当前地图信息</h3><dl><dt>当前地图</dt><dd>GTA6 雷奥奈达州</dd><dt>底图样式</dt><dd>'+ (prefs.theme==='day'?'白天地图':'夜间地图') +'</dd><dt>坐标范围</dt><dd>X: −11008 ~ 10112<br>Y: −9088 ~ 11008</dd><dt>地图尺寸</dt><dd>32768 × 32768</dd><dt>已显示类别</dt><dd>'+selected.size+'</dd><dt>鼠标位置</dt><dd id="map-state-coordinates">—</dd><dt>比例尺</dt><dd id="map-state-scale">—</dd></dl><button class="map-action" id="map-measure-route">测量距离 / 绘制路线</button></div>'+mapToolsMarkup()+'<div class="map-panel-block"><span class="map-panel-caption">4）载具刷新分布</span>'+(!referenceOnly&&observationMode(vehicle)==='publisher'?spotMarkup(heatSpots(data,vehicle,heatId)):'')+'<div class="map-theme-buttons heat-catalog-tabs"><button data-heat-mode="reference" class="'+(heatMode==='reference'?'active':'')+'">参考热力</button><button data-heat-mode="heat" class="'+(heatMode==='heat'?'active':'')+'">目击热力 ('+data.heatIndex.entries.length+')</button><button data-heat-mode="all" class="'+(heatMode==='all'?'active':'')+'">全部图鉴</button></div>'+(heatMode==='reference'?'<div class="reference-panel-summary"><p class="map-muted">只使用已核对的固定位置，位置等权；不代表实际目击或刷新概率。'+referenceLegend()+'</p><button id="map-reference-all" class="map-action '+(referenceAll?'active':'')+'">查看全库参考分布 · '+uniqueReference(referenceFixed(data,'',true)).length+' 处</button><select id="map-reference-group" aria-label="参考热力载具类别"><option value="">全部载具类别</option>'+[...new Set(data.vehicles.vehicles.filter(v=>getFixed(data,v.slug).length).map(v=>v.category_zh||v.category_en))].filter(Boolean).sort((a,b)=>a.localeCompare(b,'zh-CN')).map(c=>'<option value="'+H(c)+'" '+(referenceGroup===c?'selected':'')+'>'+H(c)+'</option>').join('')+'</select></div>':'')+(heatMode==='heat'?'<select id="map-heat-group" aria-label="载具热力类型"><option value="">全部类型</option>'+data.heatIndex.groups.map(g=>'<option value="'+H(g.id)+'" '+(heatGroup===g.id?'selected':'')+'>'+H(heatGroupZh[g.id]||g.name)+'</option>').join('')+'</select>':'')+''+(heatMode==='heat'?'<div class="heat-frequency-control"><label>目击次数排行（非空间统计）<select id="heat-frequency-sort"><option value="count-desc" '+(heatSort==='count-desc'?'selected':'')+'>次数从高到低</option><option value="count-asc" '+(heatSort==='count-asc'?'selected':'')+'>次数从低到高</option><option value="catalog" '+(heatSort==='catalog'?'selected':'')+'>原目录顺序</option></select></label><p class="map-muted">次数排序依据原始目击统计；空间分布使用已导入的带权重网格，二者不混淆。</p></div>':'')+'<input id="map-vehicle-search" type="search" placeholder="搜索载具名称..." value="'+H(query)+'"><div id="map-vehicle-results"></div></div><p class="map-muted">原生底图至 '+H(data.tiles.maxNativeZoom)+' 级（7–8 级按需加载；网络异常时使用本地 6 级底图）。<br>目击目录：'+H(data.heatIndex.meta.totalReportedSamples)+' 次已记录统计；'+Object.keys(data.heatData).length+' 项空间分布已导入。</p>';bindMapTools();content.querySelector('#map-measure-route').onclick=()=>{toolsOpen=true;startRoute()};const ss=content.querySelector('#map-state-scale');if(ss)ss.textContent=document.querySelector('#map-scale span')?.textContent||'—';content.querySelector('#map-observation-entry').onclick=()=>chooseTab('sightings');content.querySelectorAll('[data-full-theme]').forEach(b=>b.onclick=()=>{prefs.theme=b.dataset.fullTheme;save();themeMap(map,prefs.theme);render()});content.querySelector('#mesh3d-toggle').onchange=e=>{prefs.mesh3d=e.target.checked;save();if(e.target.checked)meshLoadFailed=false;syncMesh3d()};content.querySelector('#pitch-toggle').onchange=e=>{prefs.autoTilt=false;setPitch(e.target.checked);const a=content.querySelector('#auto-tilt-toggle');if(a)a.checked=false};content.querySelector('#auto-tilt-toggle').onchange=e=>{prefs.autoTilt=e.target.checked;save();if(prefs.autoTilt)setPitch(map.getZoom()>=5.5)};content.querySelector('#point-name-toggle').onchange=e=>{prefs.pointLabels=e.target.checked;save();syncVisibleLabels()};content.querySelector('#region-label-toggle').onchange=e=>{prefs.labels=e.target.checked;save();toggleRegionLabels(map,prefs.labels);updateLocationName()};content.querySelectorAll('[data-region-id]').forEach(b=>b.onclick=()=>{const p=regionAnchors(data).find(p=>p.id===b.dataset.regionId);if(p){const rings=p.rings||[];map.getSource('region-outline')?.setData(fc(rings.map(r=>({type:'Feature',geometry:{type:'LineString',coordinates:[...r,r[0]].map(([x,y])=>xyz(x,y))},properties:{}}))));if(rings.length){const pts=rings.flat().map(([x,y])=>({x,y}));fit(map,[],pts,60)}else fit(map,[],[p],60)}});content.querySelector('#sighting-heat-toggle').onchange=e=>{prefs.sightingHeat=e.target.checked;save();syncObservationLayers(map,data,vehicle,heatId,referenceAll);renderSelection()};bindSpots(content,map,heatSpots(data,vehicle,heatId));content.querySelector('#fixed-density-toggle').onchange=e=>{prefs.referenceDensity=e.target.checked;save();syncObservationLayers(map,data,vehicle,heatId,referenceAll);renderSelection()};content.querySelector('#fixed-markers-toggle').onchange=e=>{if(referenceAll)prefs.referenceOverviewMarkers=e.target.checked;else prefs.referenceMarkers=e.target.checked;save();syncObservationLayers(map,data,vehicle,heatId,referenceAll)};let refGroup=content.querySelector('#map-reference-group');if(refGroup)refGroup.onchange=()=>{referenceGroup=refGroup.value;heatPage=1;drawVehicles()};let allRef=content.querySelector('#map-reference-all');if(allRef)allRef.onclick=selectReferenceAll;let input=content.querySelector('#map-vehicle-search');input.oninput=()=>{query=input.value;heatPage=1;drawVehicles()};content.querySelectorAll('[data-heat-mode]').forEach(b=>b.onclick=()=>{heatMode=b.dataset.heatMode;query='';heatGroup='';referenceGroup='';heatPage=1;render()});let group=content.querySelector('#map-heat-group');if(group)group.onchange=()=>{heatGroup=group.value;heatPage=1;drawVehicles()};let order=content.querySelector('#heat-frequency-sort');if(order)order.onchange=()=>{heatSort=order.value;heatPage=1;drawVehicles()};drawVehicles();}
  else if(tab==='categories'){renderCategoryPanel()}
  else if(tab==='details'){content.innerHTML=current?(current.detailLoaded?detailCard(current,data):'<div class="source-point-card"><h3>'+H(current.name)+'</h3><p class="map-muted">'+(current.detailError?'点位详情加载失败，请重新点击点位。':'正在加载点位详情…')+'</p></div>'):'<p class="map-muted">点击地图上的点位，查看详细信息。</p>';bindCompletion()}
- else {let savedSet=new Set(prefs.checklist),completedSet=new Set(prefs.completed),saved=data.catalog.markers.filter(m=>savedSet.has(String(m.id))),completed=data.catalog.markers.filter(m=>completedSet.has(String(m.id))&&!savedSet.has(String(m.id)));let rows=list=>list.map(m=>'<button class="map-check-row" data-check-id="'+H(m.id)+'">'+(completedSet.has(String(m.id))?'✓ ':'○ ')+H(m.name)+'</button>').join('');content.innerHTML='<div class="map-panel-block map-checklist-overview"><h3>我的地图清单</h3><p class="map-muted">进度保存在当前设备。</p><div class="map-checklist-stats"><span><b>'+completedSet.size+'</b> 已完成</span><span><b>'+saved.length+'</b> 待查看清单</span></div><label class="map-switch">隐藏地图上已完成点位 <input type="checkbox" id="hide-completed-points" '+(prefs.hideCompleted?'checked':'')+'></label><button id="checklist-observation-entry" class="map-action">独立目击记录</button></div><h3 class="map-section-title">已收藏点位</h3>'+rows(saved)+'<div class="map-panel-block"><h3>已完成点位 '+completedSet.size+'</h3></div>'+rows(completed);content.querySelector('#hide-completed-points').onchange=e=>{prefs.hideCompleted=e.target.checked;save();setSelectedLabel(current);refresh()};content.querySelector('#checklist-observation-entry').onclick=()=>chooseTab('sightings');content.querySelectorAll('[data-check-id]').forEach(b=>b.onclick=()=>chooseMarker(data.markerById.get(b.dataset.checkId)))}}
+ else {let savedSet=new Set(prefs.checklist),completedSet=new Set(prefs.completed),saved=data.catalog.markers.filter(m=>savedSet.has(String(m.id))),completed=data.catalog.markers.filter(m=>completedSet.has(String(m.id))&&!savedSet.has(String(m.id)));let rows=list=>list.map(m=>'<button class="map-check-row" data-check-id="'+H(m.id)+'">'+(completedSet.has(String(m.id))?'✓ ':'○ ')+H(m.name)+'</button>').join('');content.innerHTML='<div class="map-panel-block map-checklist-overview"><h3>我的地图清单</h3><p class="map-muted">进度保存在当前设备。</p><div class="map-checklist-stats"><span><b>'+completedSet.size+'</b> 已完成</span><span><b>'+saved.length+'</b> 待查看清单</span></div><label class="map-switch">隐藏地图上已完成点位 <input type="checkbox" id="hide-completed-points" '+(prefs.hideCompleted?'checked':'')+'></label><button id="checklist-observation-entry" class="map-action">独立目击记录</button></div>'+archiveControls()+'<h3 class="map-section-title">已收藏点位</h3>'+rows(saved)+'<div class="map-panel-block"><h3>已完成点位 '+completedSet.size+'</h3></div>'+rows(completed);bindArchive();content.querySelector('#hide-completed-points').onchange=e=>{prefs.hideCompleted=e.target.checked;save();setSelectedLabel(current);refresh()};content.querySelector('#checklist-observation-entry').onclick=()=>chooseTab('sightings');content.querySelectorAll('[data-check-id]').forEach(b=>b.onclick=()=>chooseMarker(data.markerById.get(b.dataset.checkId)))}}
  function drawVehicles(){
   const q=query.toLowerCase().trim(),sub=content.querySelector('#map-vehicle-results');if(!sub)return;
   let rows=[],renderRow,summary='';

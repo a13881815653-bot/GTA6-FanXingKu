@@ -335,3 +335,5 @@ body.map-mode{--sidebar:56px;overflow:hidden}
 @media(max-width:360px){.map-compact-rail{gap:8px;padding:6px 8px}}
 
 .map-location-name{text-align:center}.map-location-name small{display:block;margin-top:2px;font-size:10px;color:#e3c8f3;font-weight:500}
+
+.map-archive-actions{display:flex;flex-wrap:wrap;gap:8px}
