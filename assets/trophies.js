@@ -91,7 +91,6 @@ window.FanxingTrophies = (() => {
        <header class="trophy-hero"><div>
         <h1>🏆 GTA 6 100% 收集与奖杯</h1>
         <p>按游戏内 100% 统计整理：5 章主线、劫掠、探索和图鉴，对应 55 个奖杯与地图点位</p>
-        <a class="linkbtn" href="https://www.antwen.cn/gta6/trophies" target="_blank" rel="noopener">PSN / Xbox 同步入口 ↗</a>
         <a class="linkbtn" href="#/map">打开大地图</a>
        </div><div class="trophy-overall"><small>100% 完成度</small><div><strong>${decimal(overall)}%</strong> 已完成 ${marked} / 35 项</div>
        <progress max="100" value="${overall}"></progress>
