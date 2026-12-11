@@ -56,7 +56,7 @@ python3 scripts/verify.py
 - 详情页预览、全屏地图、载具筛选、视角和底图切换、地图类别开关、点位详情及本地清单相互联动。
 - 点位详情保留原始中英文描述、132 类的 108 个原始图标文件、10,623 个主图及图集文件（合计 10,731 个原始媒体文件），以及 2,777 条补充攻略；独立清单、完成状态、定位和分享链接在本地运行，不调用外部账号或讨论服务。
 - 地图首次加载使用约 1.36 MB 的轻量点位索引，点击点位后再加载对应类别的完整详情，保留所有字段并避免一次性读取图集。地图使用由原图标生成的无损显示精灵图，减少启动时的小图片请求，原图标文件保持不变。
-- 热力公开索引（`data/map/heat-index.json`）包含 294 项、21,971 次目击统计；其中 263 项与当前载具图鉴精确对应，共 18,741 次目击，统计与原详情一致。31 项仅热力目录记录不加入载具图鉴。热力渲染支持实际目击坐标导入。公开索引不含逐车目击采样坐标；固定点可显示独立密度层，明确与目击热力区分。待授权原始 JSON/CSV 导出后，可利用 `scripts/import-heatmap-export.py` 导入真实点位。
+- 热力公开索引（`data/map/heat-index.json`）包含 294 项、21,971 次目击统计；其中 263 项与当前载具图鉴精确对应，共 18,741 次目击，统计与原详情一致。31 项仅热力目录记录不加入载具图鉴。热力渲染支持实际目击坐标及授权透明 PNG 分布图导入。公开索引不含逐车目击采样坐标；固定点可显示独立密度层，明确与目击热力区分。待授权原始 JSON/CSV 导出后，可利用 `scripts/import-heatmap-export.py` 导入真实点位。
 - 地图已实现可倾斜/旋转的立体相机视角。原版真实 3D 建筑、地形、高清瓦片和区域轮廓仍需作者提供独立可部署的资源包与许可；不会生成虚构的 3D 场景或目击数据。
 
 ```bash
@@ -72,3 +72,22 @@ python3 scripts/verify-map.py
 python3 scripts/build-map-index.py
 python3 scripts/verify-map.py
 ```
+
+### 热力分布导入
+
+地图筛选新增完整的 294 项目击目录，支持车型分类、中英文搜索和固定点位联动。未关联的 31 项独立保留，不伪造载具详情。统计目录与空间数据明确区分。
+
+取得已授权的原始导出后，可使用 `scripts/import-heat-layer.py` 导入以下两种格式：
+
+- 真实 GTA 坐标采样（含权重），与公开统计快照核对数量。
+- 透明 PNG 热力图及其原始 GTA 坐标四角范围（按西北、东北、东南、西南顺序），不重新绘制已有热力图，也不根据统计数量估算坐标。
+
+导出 JSON 结构：`{"source":"授权导出来源","entries":{"车型热力ID":{"samples":[...]}}}`，或将 `samples` 替换为 `image`（同目录 PNG 文件名）与 `corners`（四个坐标对）。热力 ID 可从 `data/map/heat-index.json` 查看。需安装 Python Pillow 以校验 PNG（`python3 -m pip install Pillow`）。先使用不带 `--write` 的命令校验，再正式导入：
+
+```bash
+python3 scripts/import-heat-layer.py /path/to/authorized-export.json
+python3 scripts/import-heat-layer.py /path/to/authorized-export.json --write
+python3 scripts/verify-map.py
+```
+
+当前仅有公开统计与已核对的固定点位，`data/map/heat-data.json` 暂为空；未经授权导出的空间数据不会被替代或推测。

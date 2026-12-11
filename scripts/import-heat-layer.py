@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Import publisher-authorized real sighting samples or georeferenced PNG heat layers.
+
+Export schema: {"source":"publisher/export identifier","entries":{"v-heat-id":
+ {"samples":[{"x":100,"y":200,"weight":1}, ...]} OR
+ {"image":"filename.png","corners":[[west,north],[east,north],[east,south],[west,south]]}}}
+Corners and samples use original GTA game-map units; never infer positions from counts.
+"""
+import argparse, json, math, pathlib, re, shutil
+from PIL import Image
+ROOT=pathlib.Path(__file__).resolve().parents[1]
+def valid_num(x):return type(x) in (float,int) and math.isfinite(x)
+def valid_xy(x):return isinstance(x,list) and len(x)==2 and all(valid_num(v) and -32768<=v<=32768 for v in x)
+def require(condition,message):
+    if not condition:raise SystemExit(message)
+p=argparse.ArgumentParser(description=__doc__)
+p.add_argument('export',type=pathlib.Path)
+p.add_argument('--write',action='store_true')
+a=p.parse_args()
+raw=json.loads(a.export.read_text())
+require(isinstance(raw,dict) and isinstance(raw.get('source'),str) and raw['source'].strip() and isinstance(raw.get('entries'),dict),'Invalid export format or missing provenance')
+index={e['heatId']:e for e in json.loads((ROOT/'data/map/heat-index.json').read_text())['entries']}
+out=ROOT/'data/map/heat-data.json'
+data=json.loads(out.read_text())
+files=[];samples=0;images=0
+for key,record in raw['entries'].items():
+    require(key in index and re.fullmatch(r'[a-zA-Z0-9_-]+',key) and isinstance(record,dict),'Unknown heat ID: '+str(key))
+    source=raw['source'].strip()
+    if 'samples' in record:
+        require('image' not in record and isinstance(record['samples'],list) and record['samples'],'Empty or mixed sample export: '+key)
+        clean=[]
+        for row in record['samples']:
+            require(isinstance(row,dict) and valid_xy([row.get('x'),row.get('y')]),'Invalid sample coordinate: '+key)
+            weight=row.get('weight',1)
+            require(valid_num(weight) and weight>0,'Invalid sample weight: '+key)
+            clean.append({'x':row['x'],'y':row['y'],'weight':weight})
+        count=sum(r['weight'] for r in clean)
+        require(math.isclose(count,index[key]['sampleCount'],rel_tol=0,abs_tol=1e-6),'Count does not match indexed snapshot: '+key+' ('+str(count)+' / '+str(index[key]['sampleCount'])+')')
+        data['entries'][key]={'source':source,'samples':clean,'sampleCount':count}
+        samples+=len(clean)
+    else:
+        corners=record.get('corners')
+        require(isinstance(corners,list) and len(corners)==4 and all(valid_xy(c) for c in corners),'Missing or invalid raster georeferencing: '+key)
+        west,north=corners[0];east,south=corners[2]
+        require(west<east and south<north and corners==[[west,north],[east,north],[east,south],[west,south]],'Corners must be aligned NW, NE, SE, SW: '+key)
+        filename=record.get('image')
+        require(isinstance(filename,str) and pathlib.Path(filename).name==filename and filename.lower().endswith('.png'),'Expected an exported local PNG filename: '+key)
+        path=a.export.parent/filename
+        require(path.is_file(),'Missing exported image: '+filename)
+        with Image.open(path) as image:
+            require(image.format=='PNG' and image.width<=8192 and image.height<=8192 and ('A' in image.getbands() or 'transparency' in image.info),'Heat raster must be a transparent PNG <=8192px: '+key)
+            image.verify()
+        dest='assets/map/heatmaps/'+key+'.png'
+        data['entries'][key]={'source':source,'image':dest,'corners':corners,'sampleCount':index[key]['sampleCount']}
+        files.append((path,ROOT/dest));images+=1
+print('Validated',len(raw['entries']),'heat records,',samples,'sample positions,',images,'georeferenced images')
+if a.write:
+    for src,dest in files:
+        dest.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copyfile(src,dest)
+    tmp=out.with_suffix('.tmp');tmp.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':'))+'\n');tmp.replace(out)
+    print('Imported publisher export.')
+else:print('Dry-run only; no data changed.')

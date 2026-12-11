@@ -55,3 +55,6 @@ body.map-mode{--sidebar:56px;overflow:hidden}
 @media(max-width:767px){.source-point-card .point-title{font-size:17px}.point-category{font-size:12px}.point-section .point-description,.source-point-card .point-section .point-description{font-size:12px}.point-actions-grid button{font-size:11px}.point-image-thumb{width:94px}.map-category-grid .map-category-title{font-size:12px}}
 .map-group-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.map-group-heading h3{flex:1;margin:0;padding:12px 5px 9px}.map-group-heading input{width:14px;height:14px;accent-color:#b75978;flex:none}.map-group-toggle{flex:none;font-size:16px;line-height:1;padding:4px 8px;border:0;background:transparent;color:#cdbad2}.map-category-grid[hidden]{display:none}
 .map-selected-check{position:absolute;right:-5px;bottom:20px;background:#159d53;border:1px solid #fff;border-radius:50%;color:white;width:17px;height:17px;display:grid;place-items:center;line-height:1;font-style:normal;font-size:12px;font-weight:800}
+.heat-catalog-tabs{margin:8px 0}.heat-catalog-tabs button{flex:1}
+#map-heat-group{width:100%;margin:0 0 8px;padding:8px 10px;color:#eee0f3;background:#2c2036;border:1px solid #4e3a60;border-radius:8px}
+#map-vehicle-results [data-heat] small{overflow-wrap:anywhere}

@@ -73,3 +73,19 @@ print('PASS heat index:',index['meta'])
 print('PASS map:',len(source),'source markers,',len(rows)-len(source),'independent fixed points,',len(cats),'categories,',cat['meta']['supplementDescriptionCount'],'supplement descriptions')
 print('Point artwork files:',len(media)-len(failing),'of',len(media),'present; local raster tiles',n)
 print('Imported actual sighting samples:',sum(len(x.get('samples') or []) for x in dist.values()))
+
+heat=load('data/map/heat-data.json')
+heat_by_id={e['heatId']:e for e in index['entries']}
+assert heat['format']=='fanxing-heat-data-v1'
+for key,record in heat['entries'].items():
+ assert key in heat_by_id and record['source'].strip(),key
+ assert math.isclose(record['sampleCount'],heat_by_id[key]['sampleCount']),key
+ if 'samples' in record:
+  assert 'image' not in record and record['samples'],key
+  assert all(math.isfinite(s['x']) and math.isfinite(s['y']) and math.isfinite(s['weight']) and s['weight']>0 for s in record['samples']),key
+  assert math.isclose(sum(s['weight'] for s in record['samples']),record['sampleCount']),key
+ else:
+  assert record['image']=='assets/map/heatmaps/'+key+'.png',key
+  assert (ROOT/record['image']).read_bytes()[:8]==b'\x89PNG\r\n\x1a\n',key
+  assert len(record['corners'])==4 and all(len(c)==2 and all(math.isfinite(v) for v in c) for c in record['corners']),key
+print('Authorized heat spatial records:',len(heat['entries']))
