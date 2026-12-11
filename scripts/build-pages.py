@@ -5,13 +5,14 @@ All source images remain in the public project repository. If the artifact canno
 hold them all, the omitted originals are loaded from the same repository at the
 exact deployed commit. No upstream image hotlinks or image conversion is used.
 """
-import argparse,json,pathlib,shutil,re,os
+import argparse,json,pathlib,shutil,re,os,hashlib
 root=pathlib.Path(__file__).resolve().parents[1]
 p=argparse.ArgumentParser()
 p.add_argument('--output',type=pathlib.Path,required=True)
 p.add_argument('--repository',default=os.environ.get('GITHUB_REPOSITORY','a13881815653-bot/GTA6-FanXingKu'))
 p.add_argument('--commit',default=os.environ.get('GITHUB_SHA',''))
-p.add_argument('--budget',type=int,default=900_000_000)
+p.add_argument('--budget',type=int,default=350_000_000,help='Maximum uncompressed artifact bytes, including manifests.')
+p.add_argument('--max-files',type=int,default=7500,help='Maximum number of files in the Pages artifact.')
 args=p.parse_args()
 assert re.fullmatch(r'[^/]+/[^/]+',args.repository)
 assert re.fullmatch(r'[0-9a-f]{40}',args.commit),'Provide the exact commit SHA.'
@@ -32,17 +33,37 @@ for f in allfiles:
  if r in exclude:continue
  if r.startswith('assets/map/point-media/') and r not in icons:photos.append(f)
  else:mandatory.append(f)
-size=sum(f.stat().st_size for f in mandatory);assert size<args.budget
+size=sum(f.stat().st_size for f in mandatory)
+# Reserve space for the exact remote-photo manifest and deployment metadata.
+reserve=2_000_000
+assert size+reserve<args.budget, f'Mandatory assets alone exceed the artifact budget: {size} bytes'
+assert len(mandatory)+2<=args.max_files, f'Mandatory file count exceeds the artifact limit: {len(mandatory)}'
 # Keep source category icons and primary point images first.
 photos.sort(key=lambda f:(path(f) not in primary,f.stat().st_size,path(f)))
 selected=list(mandatory);external=[]
 for f in photos:
  n=f.stat().st_size
- if size+n<=args.budget:
+ if size+n+reserve<=args.budget and len(selected)+2<args.max_files:
   size+=n;selected.append(f)
  else:external.append(path(f))
+selected_paths={path(f) for f in selected}
+assert not (selected_paths & set(external))
+assert selected_paths | set(external)=={path(f) for f in mandatory+photos}
+assert all(p.startswith('assets/map/point-media/') and p not in icons for p in external)
 for f in selected:
  dest=output/path(f);dest.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(f,dest)
+ assert dest.stat().st_size==f.stat().st_size,path(f)
 manifest={'rawBase':f'https://raw.githubusercontent.com/{args.repository}/{args.commit}/' if external else '', 'externalPaths':external}
 m=output/'data/map/photo-hosting.json';m.parent.mkdir(parents=True,exist_ok=True);m.write_text(json.dumps(manifest,separators=(',',':')))
-print('Pages artifact:',len(selected),'files,',round((size+m.stat().st_size)/1e6,2),'MB;',len(external),'exact source photos served from the same GitHub repository.')
+def example(rel):
+ f=root/rel
+ return {'path':rel,'bytes':f.stat().st_size,'sha256':hashlib.sha256(f.read_bytes()).hexdigest()}
+local=next((path(f) for f in selected if path(f) in primary),None)
+metadata={'commit':args.commit,'fileCount':len(selected)+2,'payloadBytes':size+m.stat().st_size,'externalPhotoCount':len(external),'localPhoto':example(local) if local else None,'remotePhoto':example(external[0]) if external else None}
+(output/'deployment.json').write_text(json.dumps(metadata,separators=(',',':')))
+actual_files=[f for f in output.rglob('*') if f.is_file()]
+actual_size=sum(f.stat().st_size for f in actual_files)
+assert len(actual_files)==metadata['fileCount']<=args.max_files
+assert actual_size<=args.budget
+print('Pages artifact:',len(actual_files),'files,',round(actual_size/1e6,2),'MB;',len(external),'exact source photos served from the same GitHub repository.')
+print('Deployment metadata:',json.dumps(metadata,separators=(',',':')))

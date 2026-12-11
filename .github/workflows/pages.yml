@@ -9,7 +9,7 @@ permissions:
   id-token: write
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -21,12 +21,13 @@ jobs:
           python3 scripts/verify.py
           python3 scripts/verify-map.py
       - name: Build size-safe static site
-        run: python3 scripts/build-pages.py --output _site
+        run: python3 scripts/build-pages.py --output _site --budget 350000000 --max-files 7500
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     needs: build
     environment:
       name: github-pages
@@ -35,3 +36,39 @@ jobs:
       - name: Publish
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          timeout: 1200000
+          reporting_interval: 10000
+      - name: Verify the deployed commit and representative original images
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,time,urllib.request,urllib.parse
+          base=os.environ['PAGE_URL'].rstrip('/')+'/'
+          expected=os.environ['GITHUB_SHA']
+          def fetch(url):
+              request=urllib.request.Request(url,headers={'User-Agent':'FanXingKu deployment verification','Cache-Control':'no-cache'})
+              with urllib.request.urlopen(request,timeout=35) as r:
+                  return r.read()
+          for attempt in range(12):
+              try:
+                  meta=json.loads(fetch(base+'deployment.json?v='+expected+'&check='+str(attempt)))
+                  assert meta['commit']==expected,meta
+                  assert meta['fileCount']<=7500 and meta['payloadBytes']<350000000,meta
+                  assert b'assets/map/map.js' in fetch(base+'?v='+expected)
+                  assert json.loads(fetch(base+'data/map/heat-index.json?v='+expected))['entries']
+                  assert json.loads(fetch(base+'data/map/heat-data.json?v='+expected))['format']=='fanxing-heat-data-v1'
+                  hosting=json.loads(fetch(base+'data/map/photo-hosting.json?v='+expected))
+                  assert len(hosting['externalPaths'])==meta['externalPhotoCount']
+                  for item,root in [(meta['localPhoto'],base),(meta['remotePhoto'],hosting['rawBase'])]:
+                      if item:
+                          data=fetch(root+urllib.parse.quote(item['path'],safe='/'))
+                          assert len(data)==item['bytes'] and hashlib.sha256(data).hexdigest()==item['sha256'],item['path']
+                  print('Verified deployed commit:',expected,'files:',meta['fileCount'],'payload MB:',round(meta['payloadBytes']/1e6,2))
+                  break
+              except Exception as exc:
+                  print('Verification attempt',attempt+1,':',str(exc),flush=True)
+                  if attempt==11: raise
+                  time.sleep(10)
+          PY
