@@ -1,0 +1,35 @@
+.guide-page {
+ --db-card-bg:#312038;--db-card-bg-hover:#422748;--db-card-border:#b98fb146;--db-card-border-hover:#d6a3cb;
+ --db-card-shadow:0 2px 8px #0003;--db-card-shadow-hover:0 6px 18px #0005;
+ --db-media-bg:#332039;--db-text-1:#fff;--db-text-2:#f0daec;--db-text-3:#cfb4cb;
+ --db-divider:#bc95b84d;--db-control-bg:#291633d9;--db-control-border:#d7b0cf45;--db-control-hover-bg:#51325b;
+ --db-cat-bg:#2fbb9f33;--db-cat-text:#86e8d8;--db-cat-border:#69dfcf50;
+ --db-chip-bg:#d5b9d51a;--db-chip-text:#f4def3;--db-chip-border:#d9c1d62d;
+ --db-price-text:#ffdbab;--db-accent:#f7d6a5;--db-accent-solid:#bc587c;--db-accent-alt:#f0a0bf;
+ --db-accent-alt-solid:#b75978;--db-btn-bg:#9e4265;--db-btn-fg:white;
+ --db-sub-active-bg:#ae5a80;--db-sub-active-fg:white;--db-sub-active-border:#d18ca8;
+ max-width:1400px;margin:auto;padding:10px 0 64px;
+}
+.guide-page h1{font-size:1.75rem;font-weight:850;line-height:1.22;margin:0 0 10px}
+.guide-page>section{margin:18px 0 24px}
+.guide-page>section:first-child{margin:0 0 16px}
+.guide-page p{line-height:1.55}
+.guide-page>p,.guide-page>div.text-xs{color:var(--db-text-2);margin:6px 0 16px}
+.guide-page form{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.guide-page form input{min-width:0;flex:1;padding:10px 13px;border-radius:9px;background:var(--db-control-bg);border:1px solid var(--db-control-border);color:#fff}
+.guide-page form button{border:0;background:#b95879;color:white;font-weight:700;padding:10px 15px;border-radius:9px}
+.guide-page>section:first-child a[href*="group="],.guide-index>section:first-child a[href="#/animals"]{display:inline-block;margin:8px 6px 0 0;padding:6px 11px;border-radius:8px;background:#2d1936;border:1px solid #d4a6d329;color:inherit;text-decoration:none}
+.guide-page>section:first-child a.guide-current{background:#a65378}
+.guide-page img{max-width:100%}
+.guide-page section>h2,.guide-page>h2{margin-top:14px}
+.guide-page [id]{scroll-margin-top:70px}
+.guide-index>section h2 small,.guide-index>section h3 small{margin-left:6px}
+.guide-page .AppImage_imageBox__yqSgm{height:100%}
+.guide-page .gta6Db_miniMap__MQWfv{min-height:230px}
+.guide-pagination{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:22px 0}
+.guide-pagination>*{padding:6px 9px;background:#2e1b37;border-radius:8px;text-decoration:none;color:inherit}
+.guide-pagination [aria-current]{background:#a65378;font-weight:700}
+.guide-gallery{background:#25162d;color:white;max-width:94vw;text-align:center;border:1px solid #a989af;border-radius:12px}
+.guide-gallery img{display:block;width:min(82vw,900px);max-height:72vh;object-fit:contain}
+.guide-gallery button{background:#684771;color:white;padding:6px 10px;border:0;border-radius:6px;margin:6px}
+@media(max-width:767px){.guide-page{padding:10px 16px 50px}.guide-index .gta6Db_grid__J06Vi{grid-template-columns:1fr}}
