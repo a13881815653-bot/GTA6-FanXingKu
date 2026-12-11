@@ -326,3 +326,10 @@ body.map-mode{--sidebar:56px;overflow:hidden}
 .map-route-number{pointer-events:none;display:grid;place-items:center;background:#133e3d;border:1.5px solid #fff;color:#fff;border-radius:50%;width:21px;height:21px;font-size:10px;font-weight:800}
 .map-game-selected{display:flex;align-items:center;gap:9px}.map-game-selected strong{font-weight:900;letter-spacing:.06em}.map-game-selected small{flex:1}.map-game-selected span{color:#71dbb1;font-size:14px}
 .map-state-summary h3{margin:0 0 8px;font-size:13px;color:#f9dcb4}.map-state-summary dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:0;margin:0;background:#2c1c3566;border-radius:9px;padding:4px 9px}.map-state-summary dt,.map-state-summary dd{margin:0;padding:7px 2px;border-bottom:1px solid #ffffff10;font-size:11px;line-height:1.35}.map-state-summary dt{color:#b8a7bf}.map-state-summary dd{color:#eee5f2;text-align:right;overflow-wrap:anywhere}.map-state-summary .map-action{width:100%}
+
+/* Mobile folded toolbar is centred, as on the reference map. */
+@media(max-width:767px){.map-compact-rail{left:50%;right:auto;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));gap:12px;padding:6px 10px}.map-compact-rail #map-open-panel{order:10;border-right:0;border-left:1px solid #ffffff18;padding-left:5px}}
+.map-location-name{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:4;max-width:calc(100% - 110px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#251834ce;border:1px solid #e6cdee2e;border-radius:10px;padding:7px 15px;color:#fff;font-size:14px;font-weight:750;text-shadow:0 1px 3px #000;pointer-events:none}
+.map-location-name[hidden]{display:none}
+@media(max-width:767px){.map-location-name{top:9px;font-size:13px;padding:6px 12px}.full-map:has(.map-selection-box:not([hidden])) .map-location-name{top:var(--selection-bottom,96px)}}
+@media(max-width:360px){.map-compact-rail{gap:8px;padding:6px 8px}}

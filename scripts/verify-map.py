@@ -70,7 +70,11 @@ for theme in ('day','night'):
  for z,(max_x,max_y) in tiles['bounds'].items():
   for x in range(max_x+1):
    for y in range(max_y+1):
-    if (theme,int(z),x,y) in missing:continue
+    if (theme,int(z),x,y) in missing:
+     assert tiles.get('uniformParentFallback') and int(z)==6
+     parent=ROOT/'assets/map/tiles'/theme/'5'/str(x//2)/(str(y//2)+'.jpg')
+     assert parent.is_file() and parent.read_bytes()[:2]==b'\xff\xd8',parent
+     continue
     f=ROOT/'assets/map/tiles'/theme/z/str(x)/(str(y)+'.jpg')
     assert f.is_file() and f.read_bytes()[:2]==b'\xff\xd8',f
     n+=1
