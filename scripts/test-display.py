@@ -53,7 +53,7 @@ with sync_playwright() as w:
   p.locator('[data-theme=day]').click();p.locator('[data-theme=night]').click()
   p.locator('[data-heat-spot]').first.click();p.wait_for_timeout(500)
   p.locator('.heat-open').click();waitmap(p,'#full-map-loading')
-  expect(p.locator('[data-heat]')).to_have_count(294);assert inspect(p)['regionCount']==44;expect(p.locator('#map-scale')).to_contain_text('游戏单位')
+  expect(p.locator('.map-vehicle-result-summary')).to_contain_text('294');expect(p.locator('[data-heat]')).to_have_count(8);assert inspect(p)['regionCount']==44;expect(p.locator('#map-scale')).to_contain_text('游戏单位')
   p.locator('#region-label-toggle').uncheck();assert inspect(p)['labels']=='none'
   p.locator('#region-label-toggle').check();assert inspect(p)['labels']=='visible'
   p.locator('.map-region-list summary').click();expect(p.locator('[data-region-id]')).to_have_count(44);p.locator('[data-region-id]').first.click()

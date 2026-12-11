@@ -125,7 +125,7 @@ document.addEventListener('click',e=>{if(e.target.closest('.card')&&$('#results'
 async function route(){let num=++routeSerial;let h=location.hash;FanxingMap.dispose();if(h==='#/map'||h.startsWith('#/map?')){currentDetail=null;await FanxingMap.open(new URLSearchParams(h.split('?')[1]||''),$('#app'));return}let slug=h.startsWith('#/vehicles/')?decodeURIComponent(h.slice(11)):'';if(!slug){renderList();return}if(!vehicleLookup.has(slug)){$('#app').innerHTML='<main class="empty">此载具未收录。<br><a class="linkbtn" href="#/">返回载具数据库</a></main>';return}$('#app').innerHTML='<main class="loading">正在载入载具详情…</main>';try{let d=detailCache.get(slug);if(!d){let res=await fetch('data/vehicles/'+encodeURIComponent(slug)+'.json');if(!res.ok)throw Error('HTTP '+res.status);d=await res.json();detailCache.set(slug,d)}if(num===routeSerial)renderDetail(d)}catch(e){if(num===routeSerial)$('#app').innerHTML='<main class="empty">详情载入失败，请重试。<br><a class="linkbtn" href="#/">返回载具数据库</a></main>'}}
 
 function initSidebar(){
- $('#collapse-sidebar').onclick=()=>{if(innerWidth<768)closeNav();else document.body.classList.toggle('sidebar-collapsed')};
+ $('#collapse-sidebar').onclick=()=>{if(innerWidth<768||document.body.classList.contains('map-mode'))closeNav();else document.body.classList.toggle('sidebar-collapsed')};
  $('#mobile-nav').onclick=()=>{$('#sidebar').classList.toggle('open');$('#nav-shade').hidden=!$('#sidebar').classList.contains('open')};
  $('#nav-shade').onclick=closeNav;
  $('#side-top').onclick=()=>{closeNav();window.scrollTo({top:0,behavior:'smooth'})};
