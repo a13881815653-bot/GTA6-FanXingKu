@@ -90,3 +90,72 @@ body.map-mode{--sidebar:56px;overflow:hidden}
 /* Spread-out sightings get enough vertical room to show the entire game map. */
 .heat-wide-coverage .heat-preview{height:min(640px,76vh)}
 @media(max-width:767px){.heat-wide-coverage .heat-preview{height:min(440px,55dvh)}}
+
+/* Compact, map-embedded distribution controls; all samples are still fitted. */
+.vehicle-map-panel{padding:21px 27px}
+.heat-header{gap:9px;margin-bottom:14px}
+.heat-preview,.heat-wide-coverage .heat-preview{height:420px}
+.heat-spot-area{position:absolute;left:12px;bottom:12px;z-index:3;max-width:calc(100% - 230px);pointer-events:none}
+.heat-spot-area .heat-spots{border:0;padding:0;gap:0}
+.heat-spots.overlay>span{display:none}
+.heat-spots.overlay>div{flex-wrap:wrap;gap:7px;pointer-events:auto}
+.heat-spots.overlay button{border-radius:6px;background:#101725ef;border-color:#ffffff1a;color:#fff;font-size:11px;font-weight:600;padding:6px 10px;white-space:nowrap}
+.heat-spots.overlay button:hover,.heat-spots.overlay button:focus-visible{background:#23564d}
+.heat-preview:has(.heat-spots.overlay) .maplibregl-ctrl-bottom-left{bottom:36px}
+.reference-gradient .heat-gradient{background:linear-gradient(90deg,#2573cd,#18bdbd,#62dd52,#ffdc36,#ff8c16,#f73529)}
+.heat-header .heat-observations-link{padding:5px 8px;font-size:11px}
+.map-control-panel{left:20px;top:14px;bottom:14px;width:min(368px,calc(100% - 76px));padding:12px;background:rgba(50,25,61,.87)}
+.map-tabstrip{background:rgba(255,255,255,.045);padding:3px;margin-bottom:11px;gap:2px;border-radius:12px}
+.map-tabstrip button{font-size:11px;padding:8px 4px;min-width:0}
+.map-tabstrip button.active{background:#72536e}
+.map-category-group{padding:4px 0}
+.map-category-grid{gap:2px 4px}
+.map-category-grid .map-category-row{background:transparent;min-height:50px;padding:8px 5px;grid-template-columns:minmax(0,1fr) 14px}
+.map-category-grid .map-category-row[aria-checked=true],.map-category-grid .map-category-row.active{background:#ffffff14;border-color:#d5b2d950}
+.map-category-grid .map-category-title{font-size:12px}
+.map-category-grid .map-category-row:not(.active) input{opacity:.45}
+.map-category-actions button{background:rgba(255,255,255,.035);border-color:#ffffff20;font-size:12px;white-space:nowrap;padding:7px 5px}
+.map-category-actions button:last-child{color:#cbb6d1}
+.map-region-list{border-radius:10px;background:#24152d80;border:1px solid #ffffff13;margin-top:8px}
+.map-region-list summary{cursor:pointer;font-size:12px;padding:11px}
+.map-region-options{padding:0 8px 8px}
+.map-region-options h4{font-size:12px;color:var(--gold);margin:10px 4px 4px}
+.map-region-options button{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;text-align:left;border:0;border-bottom:1px solid #ffffff0a;background:transparent;font-size:12px;padding:8px 6px;border-radius:6px;color:white}
+.map-region-options button:hover{background:#ffffff12}
+.map-region-options small{font-size:10px;color:#c9b6cc;max-width:48%;text-align:right}
+@media(max-width:767px){
+ .vehicle-map-panel{padding:15px 12px}
+ .heat-preview,.heat-wide-coverage .heat-preview{height:300px}
+ .heat-spot-area{max-width:calc(100% - 14px);left:8px;right:8px;bottom:7px}
+ .heat-spots.overlay>div{gap:4px}
+ .heat-spots.overlay button{font-size:10px;padding:5px 6px}
+ .heat-preview:has(.heat-spots.overlay) .heat-legend{bottom:40px;right:7px}
+ .heat-preview:has(.heat-spots.overlay) .maplibregl-ctrl-bottom-left{bottom:34px}
+ .heat-header .heat-observations-link{align-self:flex-start}
+ .map-control-panel{left:0;right:0;bottom:0;top:auto;width:auto;height:min(56dvh,520px);padding:10px 12px 9px;border-radius:20px 20px 0 0}
+ .map-control-panel.collapsed{display:none}
+ .map-tabstrip button{padding:8px 4px;font-size:11px}
+ .map-control-panel:not(.collapsed)~.map-navigation{top:70px;bottom:auto}
+ .map-selection-box{top:7px;left:8px;right:8px;max-width:none;gap:6px;padding:7px 9px}
+ .map-selection-box .map-action{font-size:11px;padding:6px 8px}
+ .map-navigation button{width:34px;height:34px}
+ .map-category-grid .map-category-row{min-height:48px}
+}
+@media(max-width:360px){.map-tabstrip button{font-size:10px;padding:7px 2px}}
+.heat-header{justify-content:space-between}
+.heat-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.heat-footer .map-disclaimer{margin:0;flex:1;min-width:0}
+.heat-footer .heat-observations-link{flex:none;white-space:nowrap;font-size:11px;padding:5px 8px}
+.map-native-notice{position:absolute;bottom:37px;right:66px;z-index:4;pointer-events:none;padding:5px 8px;border:1px solid #ffffff24;background:#171327d9;color:#e7d8ea;font-size:10px;border-radius:7px}
+.map-native-notice[hidden]{display:none}
+@media(max-width:767px){
+ .heat-footer{align-items:flex-start;flex-wrap:wrap}
+ .heat-footer .map-disclaimer{flex-basis:100%}
+ .heat-preview:has(.heat-spots.overlay) .maplibregl-ctrl-bottom-left{bottom:67px}
+ .heat-legend .reference-legend-state{display:none}
+ .map-native-notice{bottom:auto;top:270px;right:8px}
+}
+.map-scale{position:absolute;right:65px;bottom:32px;z-index:4;color:white;text-align:center;line-height:1.25;font-size:10px;text-shadow:0 1px 3px #000,0 0 4px #000;pointer-events:none}
+.map-scale i{display:block;margin:3px auto 0;min-width:10px;height:6px;border:1.5px solid #fff;border-top:0;box-shadow:0 1px 2px #0008}
+.map-native-notice{bottom:60px}
+@media(max-width:767px){.map-scale{right:49px;top:74px;bottom:auto}.map-native-notice{top:270px;bottom:auto}}
