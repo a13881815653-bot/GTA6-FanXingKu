@@ -150,3 +150,28 @@ for i in range(0,len(streets['segs']),6):
 assert tiles['maxLocalZoom']==6 and tiles['maxNativeZoom']==8
 assert tiles['remote']['bounds']=={'7':[59,77],'8':[118,154]}
 print('PASS geography: 5 county outlines, 132 place labels, 88 region datasets, 391 streets and 27,546 segments; local z6 / online z8')
+
+# Standard local GLB exports are retained byte for byte, with no protected containers.
+mesh=load('data/map/mesh3d.json')
+assert mesh['version']==10 and mesh['cellSize']==1024 and mesh['count']==165==len(mesh['cells'])
+assert mesh['worldMatrix']==[1/32768,0,0,0,0,0,1/32768,0,0,1/32768,0,0,10712/32768,10656/32768,0,1]
+assert all(len(theme['materials'])==19 for theme in mesh['themes'].values())
+expected=set();total=tris=0
+for row in mesh['cells']:
+ gx,gy=row['gx'],row['gy'];name=f'{gx}_{gy}.glb'
+ assert row['file']==name and name not in expected
+ expected.add(name)
+ assert row['world_x']==[gx*1024,(gx+1)*1024] and row['world_z']==[-(gy+1)*1024,-gy*1024]
+ assert all(abs(a-(b+10712)/32768)<1e-7 for a,b in zip(row['mercator_x'],row['world_x']))
+ assert all(abs(a-(b+10656)/32768)<1e-7 for a,b in zip(row['mercator_y'],row['world_z']))
+ b=(ROOT/'assets/map/mesh3d'/name).read_bytes()
+ assert len(b)==row['bytes']==int.from_bytes(b[8:12],'little')
+ assert b[:8]==b'glTF\x02\x00\x00\x00' and b[16:20]==b'JSON'
+ assert hashlib.sha256(b).hexdigest()==row['sha256']
+ meta=json.loads(b[20:20+int.from_bytes(b[12:16],'little')])
+ assert {'EXT_meshopt_compression','KHR_mesh_quantization'}<=set(meta['extensionsUsed'])
+ tris+=sum(meta['accessors'][p['indices']]['count']//3 for m in meta['meshes'] for p in m['primitives'])
+ total+=len(b)
+assert expected=={p.name for p in (ROOT/'assets/map/mesh3d').glob('*.glb')}
+assert total==mesh['bytes']==40651480 and tris==mesh['triangles']==3951459
+print('PASS 3D map:',len(expected),'original GLB tiles,',tris,'triangles,',total,'bytes, exact grid coordinates and SHA-256')

@@ -1,0 +1,15 @@
+{
+  "name": "fanxing-map3d-bundle",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild mesh-layer.mjs --bundle --format=esm --minify --target=es2020 --outfile=../../assets/map/vendor/mesh-layer.mjs"
+  },
+  "dependencies": {
+    "meshoptimizer": "0.24.0",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}
