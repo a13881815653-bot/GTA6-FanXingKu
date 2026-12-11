@@ -6,8 +6,7 @@ Export schema: {"source":"publisher/export identifier","entries":{"v-heat-id":
  {"image":"filename.png","corners":[[west,north],[east,north],[east,south],[west,south]]}}}
 Corners and samples use original GTA game-map units; never infer positions from counts.
 """
-import argparse, json, math, pathlib, re, shutil
-from PIL import Image
+import argparse, csv, json, math, pathlib, re, shutil
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 def valid_num(x):return type(x) in (float,int) and math.isfinite(x)
 def valid_xy(x):return isinstance(x,list) and len(x)==2 and all(valid_num(v) and -32768<=v<=32768 for v in x)
@@ -16,8 +15,25 @@ def require(condition,message):
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('export',type=pathlib.Path)
 p.add_argument('--write',action='store_true')
+p.add_argument('--source',help='Publisher/export provenance; required for CSV input.')
 a=p.parse_args()
-raw=json.loads(a.export.read_text())
+if a.export.suffix.lower()=='.csv':
+    require(a.source and a.source.strip(),'CSV imports require --source with the publisher/export provenance.')
+    raw={'source':a.source.strip(),'entries':{}}
+    with a.export.open(encoding='utf-8-sig',newline='') as f:
+        reader=csv.DictReader(f)
+        require(reader.fieldnames and {'heatId','x','y'} <= set(reader.fieldnames),'CSV requires heatId,x,y and optional weight.')
+        for line,row in enumerate(reader,2):
+            try:
+                key=row['heatId'].strip()
+                require(key,'Missing heatId on CSV line '+str(line))
+                point={'x':float(row['x']),'y':float(row['y']),'weight':float(row.get('weight') or 1)}
+            except (ValueError,TypeError,AttributeError):
+                raise SystemExit('Invalid numeric CSV coordinate or weight on line '+str(line))
+            raw['entries'].setdefault(key,{'samples':[]})['samples'].append(point)
+    require(raw['entries'],'CSV contains no observations.')
+else:
+    raw=json.loads(a.export.read_text())
 require(isinstance(raw,dict) and isinstance(raw.get('source'),str) and raw['source'].strip() and isinstance(raw.get('entries'),dict),'Invalid export format or missing provenance')
 index={e['heatId']:e for e in json.loads((ROOT/'data/map/heat-index.json').read_text())['entries']}
 out=ROOT/'data/map/heat-data.json'
@@ -47,6 +63,7 @@ for key,record in raw['entries'].items():
         require(isinstance(filename,str) and pathlib.Path(filename).name==filename and filename.lower().endswith('.png'),'Expected an exported local PNG filename: '+key)
         path=a.export.parent/filename
         require(path.is_file(),'Missing exported image: '+filename)
+        from PIL import Image
         with Image.open(path) as image:
             require(image.format=='PNG' and image.width<=8192 and image.height<=8192 and ('A' in image.getbands() or 'transparency' in image.info),'Heat raster must be a transparent PNG <=8192px: '+key)
             image.verify()

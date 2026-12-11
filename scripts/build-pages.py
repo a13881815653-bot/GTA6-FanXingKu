@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Create a Pages artifact below the documented size limit without recompressing images.
 
-All source images remain in the public project repository. If the artifact cannot
-hold them all, the omitted originals are loaded from the same repository at the
-exact deployed commit. No upstream image hotlinks or image conversion is used.
+All source images and authorized model/heat assets remain in the public project
+repository. If the artifact cannot hold them all, the omitted originals are
+loaded from the same repository at the exact deployed commit. No upstream
+hotlinks or conversion is used.
 """
 import argparse,json,pathlib,shutil,re,os,hashlib
 root=pathlib.Path(__file__).resolve().parents[1]
@@ -27,43 +28,62 @@ exclude={'data/map/catalog.json','data/source-catalog.json','data/media-errors.j
 allfiles=[f for area in ('assets','data') for f in (root/area).rglob('*') if f.is_file()]
 allfiles += [root/'index.html',root/'.nojekyll']
 path=lambda f:f.relative_to(root).as_posix()
-mandatory=[];photos=[]
+mandatory=[];photos=[];models=[];heat_rasters=[]
 for f in allfiles:
  r=path(f)
  if r in exclude:continue
  if r.startswith('assets/map/point-media/') and r not in icons:photos.append(f)
+ elif re.fullmatch(r'assets/model3d/models/[0-9a-f]{64}\.glb',r):models.append(f)
+ elif re.fullmatch(r'assets/map/heatmaps/[a-zA-Z0-9_-]+\.png',r):heat_rasters.append(f)
  else:mandatory.append(f)
 size=sum(f.stat().st_size for f in mandatory)
 # Reserve space for the exact remote-photo manifest and deployment metadata.
 reserve=2_000_000
 assert size+reserve<args.budget, f'Mandatory assets alone exceed the artifact budget: {size} bytes'
 assert len(mandatory)+2<=args.max_files, f'Mandatory file count exceeds the artifact limit: {len(mandatory)}'
-# Keep source category icons and primary point images first.
-photos.sort(key=lambda f:(path(f) not in primary,f.stat().st_size,path(f)))
-selected=list(mandatory);external=[]
-for f in photos:
+# Keep the primary image pool first, then real model/heat assets and secondary
+# point galleries. Any overflow uses precisely the same repository revision.
+primary_photos=sorted((f for f in photos if path(f) in primary),key=lambda f:(f.stat().st_size,path(f)))
+secondary_photos=sorted((f for f in photos if path(f) not in primary),key=lambda f:(f.stat().st_size,path(f)))
+optional=primary_photos+sorted(models+heat_rasters,key=lambda f:(f.stat().st_size,path(f)))+secondary_photos
+selected=list(mandatory);external=[];external_models=[];external_heat=[]
+model_paths={path(f) for f in models};heat_paths={path(f) for f in heat_rasters}
+for f in optional:
  n=f.stat().st_size
  if size+n+reserve<=args.budget and len(selected)+2<args.max_files:
   size+=n;selected.append(f)
- else:external.append(path(f))
+ else:
+  r=path(f)
+  if r in model_paths:external_models.append(r)
+  elif r in heat_paths:external_heat.append(r)
+  else:external.append(r)
 selected_paths={path(f) for f in selected}
-assert not (selected_paths & set(external))
-assert selected_paths | set(external)=={path(f) for f in mandatory+photos}
+overflow=set(external+external_models+external_heat)
+assert len(overflow)==len(external)+len(external_models)+len(external_heat)
+assert not (selected_paths & overflow)
+assert selected_paths | overflow=={path(f) for f in mandatory+optional}
 assert all(p.startswith('assets/map/point-media/') and p not in icons for p in external)
+assert set(external_models)<=model_paths and set(external_heat)<=heat_paths
 for f in selected:
  dest=output/path(f);dest.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(f,dest)
  assert dest.stat().st_size==f.stat().st_size,path(f)
-manifest={'rawBase':f'https://raw.githubusercontent.com/{args.repository}/{args.commit}/' if external else '', 'externalPaths':external}
+manifest={'rawBase':f'https://raw.githubusercontent.com/{args.repository}/{args.commit}/' if overflow else '', 'externalPaths':external, 'externalModelPaths':external_models, 'externalHeatPaths':external_heat}
 m=output/'data/map/photo-hosting.json';m.parent.mkdir(parents=True,exist_ok=True);m.write_text(json.dumps(manifest,separators=(',',':')))
 def example(rel):
  f=root/rel
  return {'path':rel,'bytes':f.stat().st_size,'sha256':hashlib.sha256(f.read_bytes()).hexdigest()}
 local=next((path(f) for f in selected if path(f) in primary),None)
-metadata={'commit':args.commit,'fileCount':len(selected)+2,'payloadBytes':size+m.stat().st_size,'externalPhotoCount':len(external),'localPhoto':example(local) if local else None,'remotePhoto':example(external[0]) if external else None}
+local_model=next((path(f) for f in selected if path(f) in model_paths),None)
+local_heat=next((path(f) for f in selected if path(f) in heat_paths),None)
+metadata={'commit':args.commit,'fileCount':len(selected)+2,'payloadBytes':size+m.stat().st_size,
+          'externalPhotoCount':len(external),'externalModelCount':len(external_models),'externalHeatCount':len(external_heat),
+          'localPhoto':example(local) if local else None,'remotePhoto':example(external[0]) if external else None,
+          'localModel':example(local_model) if local_model else None,'remoteModel':example(external_models[0]) if external_models else None,
+          'localHeat':example(local_heat) if local_heat else None,'remoteHeat':example(external_heat[0]) if external_heat else None}
 (output/'deployment.json').write_text(json.dumps(metadata,separators=(',',':')))
 actual_files=[f for f in output.rglob('*') if f.is_file()]
 actual_size=sum(f.stat().st_size for f in actual_files)
 assert len(actual_files)==metadata['fileCount']<=args.max_files
 assert actual_size<=args.budget
-print('Pages artifact:',len(actual_files),'files,',round(actual_size/1e6,2),'MB;',len(external),'exact source photos served from the same GitHub repository.')
+print('Pages artifact:',len(actual_files),'files,',round(actual_size/1e6,2),'MB;',len(external),'photos,',len(external_models),'models,',len(external_heat),'heat rasters served as exact originals from the same GitHub repository.')
 print('Deployment metadata:',json.dumps(metadata,separators=(',',':')))
