@@ -91,7 +91,7 @@ window.FanxingTrophies = (() => {
        <header class="trophy-hero"><div>
         <h1>🏆 GTA 6 100% 收集与奖杯</h1>
         <p>按游戏内 100% 统计整理：5 章主线、劫掠、探索和图鉴，对应 55 个奖杯与地图点位</p>
-        <a class="linkbtn" href="https://www.antwen.cn/gta6/trophies" target="_blank" rel="noopener">前往原站绑定 PSN / Xbox</a>
+        <a class="linkbtn" href="https://www.antwen.cn/gta6/trophies" target="_blank" rel="noopener">PSN / Xbox 同步入口 ↗</a>
         <a class="linkbtn" href="#/map">打开大地图</a>
        </div><div class="trophy-overall"><small>100% 完成度</small><div><strong>${decimal(overall)}%</strong> 已完成 ${marked} / 35 项</div>
        <progress max="100" value="${overall}"></progress>
@@ -112,7 +112,7 @@ window.FanxingTrophies = (() => {
       dialog.innerHTML=`<button type="button" class="trophy-close" data-close aria-label="关闭详情">×</button>
        <h2 id="trophy-dialog-title">${esc(item.title||item.nameZh)}</h2><p>${esc(item.targetText||item.detailZh)}</p>
        <p>${esc(item.tip)}</p>${item.mapCategories?.length?`<a class="linkbtn" href="${mapHref(item.mapCategories)}">${esc(item.mapLabel||'在互动地图查看')}</a>`:''}
-       ${item.siteLink?`<a class="linkbtn" href="${esc(siteHref(item.siteLink.href))}">${esc(item.siteLink.label)}</a>`:''}
+       ${item.siteLink?`<a class="linkbtn" href="${esc(siteHref(item.siteLink.href))}">${esc(item.siteLink.href==='/gta6/animals-model'?'打开 GTA 6 动物图鉴':item.siteLink.label)}</a>`:''}
        ${item.relatedTrophyIds?.length?`<h3>关联奖杯</h3><ul>${item.relatedTrophyIds.map(i=>{const t=data.trophies.find(x=>x.trophyId===i);return t?`<li><button data-detail="${trophyKey(t)}">${esc(t.nameZh)}</button></li>`:'';}).join('')}</ul>`:''}
        ${storyItem?data.chapters.map(c=>`<details class="trophy-chapter"><summary>${esc(c.title)} · ${c.missions.filter(m=>manual.has(m.id)).length}/${c.missions.length}</summary>
         <button type="button" data-chapter="${esc(c.id)}">勾选 / 清除整章</button><ul>${c.missions.map(m=>`<li>${checkButton(m.id,m.nameZh,manual.has(m.id))} ${m.route?`<a href="#/missions/${esc(m.route)}">${esc(m.nameZh)}</a>`:esc(m.nameZh)}</li>`).join('')}</ul></details>`).join(''):''}`;
