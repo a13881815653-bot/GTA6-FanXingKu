@@ -125,12 +125,30 @@ document.addEventListener('click',e=>{if(e.target.closest('.card')&&$('#results'
 async function route(){let num=++routeSerial;let h=location.hash;FanxingMap.dispose();const isWeaponRoute=/^#\/weapons(?:[/?]|$)/.test(h);document.querySelector('.sidebar a[href="#/weapons"]')?.classList.toggle('active',isWeaponRoute);document.querySelector('.sidebar [data-vehicle-nav]')?.classList.toggle('active',!isWeaponRoute);if(/^#\/weapons(?:[/?]|$)/.test(h)){currentDetail=null;closeNav();await FanxingWeapons.open(h,$('#app'),()=>num===routeSerial);return}if(h==='#/map'||h.startsWith('#/map?')){currentDetail=null;await FanxingMap.open(new URLSearchParams(h.split('?')[1]||''),$('#app'));return}let slug=h.startsWith('#/vehicles/')?decodeURIComponent(h.slice(11)):'';if(!slug){renderList();return}if(!vehicleLookup.has(slug)){$('#app').innerHTML='<main class="empty">此载具未收录。<br><a class="linkbtn" href="#/">返回载具数据库</a></main>';return}$('#app').innerHTML='<main class="loading">正在载入载具详情…</main>';try{let d=detailCache.get(slug);if(!d){let res=await fetch('data/vehicles/'+encodeURIComponent(slug)+'.json');if(!res.ok)throw Error('HTTP '+res.status);d=await res.json();detailCache.set(slug,d)}if(num===routeSerial)renderDetail(d)}catch(e){if(num===routeSerial)$('#app').innerHTML='<main class="empty">详情载入失败，请重试。<br><a class="linkbtn" href="#/">返回载具数据库</a></main>'}}
 
 function initSidebar(){
- $('#collapse-sidebar').onclick=()=>{if(innerWidth<768||document.body.classList.contains('map-mode'))closeNav();else document.body.classList.toggle('sidebar-collapsed')};
+ $('#collapse-sidebar').onclick=()=>{
+  if(innerWidth<768||document.body.classList.contains('map-mode')){closeNav();return}
+  const collapsed=document.body.classList.toggle('sidebar-collapsed');
+  $('#collapse-sidebar').setAttribute('aria-expanded',String(!collapsed));
+  $('#collapse-sidebar').setAttribute('aria-label',collapsed?'展开导航':'折叠导航');
+ };
  $('#mobile-nav').onclick=()=>{$('#sidebar').classList.toggle('open');$('#nav-shade').hidden=!$('#sidebar').classList.contains('open')};
  $('#nav-shade').onclick=closeNav;
  $('#side-top').onclick=()=>{closeNav();window.scrollTo({top:0,behavior:'smooth'})};
  document.querySelectorAll('[data-side-origin]').forEach(x=>x.onclick=()=>setOrigin(x.dataset.sideOrigin));
- $('#side-categories').innerHTML=catalog.stats.categories.map(x=>'<button class="side-link" data-side-category="'+html(x.name_zh)+'">▫ <span>'+html(x.name_zh)+'</span></button>').join('');
+ const categoryIcons={
+  '超级跑车':'vehicles','跑车':'vehicles','肌肉车':'vehicles','轿跑车':'vehicles','轿车':'vehicles','SUV':'offroad','皮卡':'truck','越野车':'offroad','厢式货车':'truck',
+  '摩托车':'motorcycle','船艇':'boat','飞行器':'plane','卡车':'truck','实用车辆':'utility','紧急救援':'emergency','军用载具':'offroad','工业载具':'utility','公共交通':'bus','独特稀有车':'rare'
+ };
+ $('#side-categories').innerHTML=catalog.stats.categories.map(category=>{
+  const label=html(category.name_zh);
+  const icon=categoryIcons[category.name_zh]||'category';
+  return '<button class="side-link" data-side-category="'+label+'"><img class="side-icon" src="assets/nav-icons/'+icon+'.png" alt="" aria-hidden="true" width="18" height="18"><span>'+label+'</span></button>';
+ }).join('');
+ for(const entry of document.querySelectorAll('#sidebar .side-link')){
+  const label=entry.textContent.trim();
+  entry.setAttribute('aria-label',label);
+  entry.title=label;
+ }
  document.querySelectorAll('[data-side-category]').forEach(b=>b.onclick=()=>{state.facets={category_zh:[b.dataset.sideCategory]};state.origin='';state.page=1;state.scroll=0;state.filterOpen=true;closeNav();if(location.hash.startsWith('#/vehicles/')||location.hash.startsWith('#/map')||location.hash.startsWith('#/weapons'))location.hash='#/';else renderList()});
  document.querySelectorAll('.sidebar a[href="#/"]').forEach(a=>a.onclick=()=>{closeNav();state.origin='';state.facets={};state.q='';state.page=1;state.scroll=0;if(!location.hash.startsWith('#/vehicles/')&&!location.hash.startsWith('#/map')&&!location.hash.startsWith('#/weapons'))renderList()});
  document.querySelectorAll('.sidebar a[href="#/map"]').forEach(a=>a.onclick=closeNav);
