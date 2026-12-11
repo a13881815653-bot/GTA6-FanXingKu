@@ -61,8 +61,8 @@
 .weapon-location-list li { padding: 11px; border-radius: 10px; background: #23112ace; overflow-wrap: anywhere; }
 .weapon-location-list .linkbtn { display: inline-block; margin-top: 6px; border: 0; background: #158e82; color: #fff; }
 .weapon-mini-map { position:relative; min-height:305px; margin-top:14px; border-radius:12px; overflow:hidden; background:#272962; }
-.weapon-mini-canvas { position:absolute; inset:0; }
-.weapon-mini-controls { position:absolute; top:10px; right:10px; display:flex; gap:5px; }
+.weapon-mini-map > .weapon-mini-canvas { position:absolute; inset:0; }
+.weapon-mini-controls { position:absolute; z-index:3; top:10px; right:10px; display:flex; gap:5px; }
 .weapon-mini-controls button { color:white; background:#262634da; border:1px solid #ffffff55; border-radius:6px; padding:4px 7px; }
 .weapon-gallery { background:#271a30; color:white; border:1px solid #c095c4; border-radius:12px; max-width:90vw; text-align:center; }
 .weapon-gallery img { width:min(69vw,910px); max-height:72vh; object-fit:contain; vertical-align:middle; }
