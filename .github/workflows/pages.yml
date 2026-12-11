@@ -61,7 +61,14 @@ jobs:
                   html=fetch(base+'?v='+expected)
                   assert b'assets/map/map.js' in html and b'assets/map/observations.js' in html and b'assets/model3d/viewer.js' in html
                   assert json.loads(fetch(base+'data/map/heat-index.json?v='+expected))['entries']
-                  assert json.loads(fetch(base+'data/map/heat-data.json?v='+expected))['format']=='fanxing-heat-data-v1'
+                  heat_bytes=fetch(base+'data/map/heat-data.json?v='+expected)
+                  heat=json.loads(heat_bytes)
+                  assert heat['format']=='fanxing-heat-data-v1' and hashlib.sha256(heat_bytes).hexdigest()==meta['heatManifestSha256']
+                  records=heat['entries']
+                  assert len(records)==meta['heatEntryCount']
+                  assert sum(r['sampleCount'] for r in records.values())==meta['heatSampleWeight']
+                  assert sum(len(r.get('samples',[])) for r in records.values())==meta['heatGridCount']
+                  assert sum(len(r.get('spots',[])) for r in records.values())==meta['heatSpotCount']
                   hosting=json.loads(fetch(base+'data/map/photo-hosting.json?v='+expected))
                   assert len(hosting['externalPaths'])==meta['externalPhotoCount']
                   assert len(hosting['externalModelPaths'])==meta['externalModelCount']

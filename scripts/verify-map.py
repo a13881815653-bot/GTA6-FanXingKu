@@ -84,7 +84,7 @@ for e in index['entries']:
 print('PASS heat index:',index['meta'])
 print('PASS map:',len(source),'source markers,',len(rows)-len(source),'independent fixed points,',len(cats),'categories,',cat['meta']['supplementDescriptionCount'],'supplement descriptions')
 print('Point artwork files:',len(media)-len(failing),'of',len(media),'present; local raster tiles',n)
-print('Imported actual sighting samples:',sum(len(x.get('samples') or []) for x in dist.values()))
+print('Legacy distribution-array samples:',sum(len(x.get('samples') or []) for x in dist.values()))
 
 heat=load('data/map/heat-data.json')
 heat_by_id={e['heatId']:e for e in index['entries']}
@@ -96,8 +96,17 @@ for key,record in heat['entries'].items():
   assert 'image' not in record and record['samples'],key
   assert all(math.isfinite(s['x']) and math.isfinite(s['y']) and math.isfinite(s['weight']) and s['weight']>0 for s in record['samples']),key
   assert math.isclose(sum(s['weight'] for s in record['samples']),record['sampleCount']),key
+  if 'gridSize' in record:
+   scale=record['gridSize'];cells=record['samples'];spots=record.get('spots',[])
+   assert type(scale) is int and 1<=scale<=1024,key
+   assert all(type(s['x']) is int and type(s['y']) is int and s['x']%scale==0 and s['y']%scale==0 and -11008<=s['x']<=10112 and -9088<=s['y']<=11008 and type(s['weight']) is int for s in cells),key
+   assert len({(s['x'],s['y']) for s in cells})==len(cells),key
+   assert isinstance(spots,list) and len(spots)<=100,key
+   for spot in spots:
+    assert all(isinstance(spot.get(v),str) and len(spot[v])<=250 for v in ('nameEn','nameZh')) and type(spot.get('flag')) is int,key
+    assert all(math.isfinite(spot[v]) for v in ('x','y')) and any(math.hypot(spot['x']-s['x'],spot['y']-s['y'])<=scale for s in cells),key
  else:
   assert record['image']=='assets/map/heatmaps/'+key+'.png',key
   assert (ROOT/record['image']).read_bytes()[:8]==b'\x89PNG\r\n\x1a\n',key
   assert len(record['corners'])==4 and all(len(c)==2 and all(math.isfinite(v) for v in c) for c in record['corners']),key
-print('Authorized heat spatial records:',len(heat['entries']))
+print('Imported heat spatial records:',len(heat['entries']),'grid cells:',sum(len(x.get('samples',[])) for x in heat['entries'].values()),'weighted observations:',sum(x['sampleCount'] for x in heat['entries'].values()),'named hotspots:',sum(len(x.get('spots',[])) for x in heat['entries'].values()))

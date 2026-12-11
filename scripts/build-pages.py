@@ -75,7 +75,10 @@ def example(rel):
 local=next((path(f) for f in selected if path(f) in primary),None)
 local_model=next((path(f) for f in selected if path(f) in model_paths),None)
 local_heat=next((path(f) for f in selected if path(f) in heat_paths),None)
+heat_manifest=output/'data/map/heat-data.json'
+heat_entries=json.loads(heat_manifest.read_text())['entries']
 metadata={'commit':args.commit,'fileCount':len(selected)+2,'payloadBytes':size+m.stat().st_size,
+          'heatManifestSha256':hashlib.sha256(heat_manifest.read_bytes()).hexdigest(),'heatEntryCount':len(heat_entries),'heatSampleWeight':sum(x['sampleCount'] for x in heat_entries.values()),'heatGridCount':sum(len(x.get('samples',[])) for x in heat_entries.values()),'heatSpotCount':sum(len(x.get('spots',[])) for x in heat_entries.values()),
           'externalPhotoCount':len(external),'externalModelCount':len(external_models),'externalHeatCount':len(external_heat),
           'localPhoto':example(local) if local else None,'remotePhoto':example(external[0]) if external else None,
           'localModel':example(local_model) if local_model else None,'remoteModel':example(external_models[0]) if external_models else None,
