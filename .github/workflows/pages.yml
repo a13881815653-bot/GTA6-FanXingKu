@@ -83,6 +83,8 @@ jobs:
                       assert len(remote['bindings'])==meta['remoteModelBindingCount']
                       assert sum(len(v) for v in remote['models'].values())==meta['remoteModelFileCount']
                       assert len(remote['textures'])==meta['remoteModelTextureCount']
+                      assert len(remote.get('wheels',{}).get('components',{}))==meta['remoteWheelComponentCount']
+                      assert sum(v['status']=='mounted' for v in remote.get('wheels',{}).get('mounts',{}).values())==meta['remoteWheelMountedCount']
                       for item in meta['remoteModelSamples']:
                           data=fetch(remote['assetRoot']+urllib.parse.quote(item['path'],safe='/'))
                           assert len(data)==item['bytes'] and hashlib.sha256(data).hexdigest()==item['sha256'],item['path']

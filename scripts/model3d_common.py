@@ -67,7 +67,7 @@ def read_glb(path: Path):
     require(len(data) == size, "file changed during validation")
     return validate_glb_bytes(data)
 
-def validate_glb_bytes(data: bytes, shared_textures: set[str] | None = None):
+def validate_glb_bytes(data: bytes, shared_textures: set[str] | None = None, shared_pattern=SHARED_IMAGE):
     """Validate standard GLB bytes. Optional dependencies are restricted to
     the explicitly provided shared WebP filename set, never arbitrary URLs.
     The existing self-contained importer retains its strict default.
@@ -107,7 +107,7 @@ def validate_glb_bytes(data: bytes, shared_textures: set[str] | None = None):
     image_objects = {id(i) for i in images if isinstance(i, dict)}
     dependencies = set()
     def shared_name(value):
-        match = SHARED_IMAGE.fullmatch(value) if isinstance(value, str) else None
+        match = shared_pattern.fullmatch(value) if isinstance(value, str) else None
         return match[1] if match and shared_textures is not None and match[1] in shared_textures else None
     def no_external_uris(value):
         if isinstance(value, dict):
@@ -290,6 +290,28 @@ def verify_remote_manifest(root: Path, remote):
             refs=item.get("textures")
             require(isinstance(refs,list) and all(isinstance(n,str) and n in textures for n in refs) and len(refs)==len(set(refs)),
                     f"missing or invalid shared texture dependencies: {model_id} {quality}")
+    wheels=remote.get("wheels")
+    if wheels is not None:
+        import math
+        components, mounts = wheels.get("components"), wheels.get("mounts")
+        require(isinstance(components,dict) and isinstance(mounts,dict) and set(mounts)==set(models),"invalid wheel catalogue")
+        for mid,row in components.items():
+            require(re.fullmatch(r"(?:rim|tyre)_[a-z0-9_]+",mid),"invalid component ID")
+            folder="rims" if mid.startswith("rim_") else "tyres"
+            verify_asset(row,f"shared/{folder}/{mid}.glb",MAX_BYTES)
+            require(all(n in textures for n in row["textures"]),"missing wheel texture")
+            lo,hi=row["bounds"]
+            require(len(lo)==len(hi)==3 and all(math.isfinite(x) and math.isfinite(y) and x<y for x,y in zip(lo,hi)),"invalid wheel mesh bounds")
+        for mid,row in mounts.items():
+            require(row["status"] in ("mounted","none","unconfigured"),"invalid wheel configuration")
+            require(all(not row[k] or row[k] in components for k in ("rim","tyre")),"unknown wheel component")
+            require(row["rim"]=="" or row["rim"].startswith("rim_"),"incorrect rim")
+            require(row["tyre"]=="" or row["tyre"].startswith("tyre_"),"incorrect tyre")
+            require((row["status"]=="mounted")==bool(row["mounts"] and (row["rim"] or row["tyre"])),"invalid assembly status")
+            require(row["ratio"] is None or 0<row["ratio"]<=1.5,"invalid rim ratio")
+            require(0<=row["wheelScale"]<10,"invalid wheel scale")
+            for m in row["mounts"]:
+                require(len(m["centre"])==3 and all(math.isfinite(x) for x in m["centre"]) and 0<m["radius"]<10 and 0<m["halfWidth"]<5 and m["side"] in ("L","R"),"invalid wheel mount")
     expected={}
     for fp in sorted((root/"data"/"vehicles").glob("*.json")):
         v=read_json(fp)

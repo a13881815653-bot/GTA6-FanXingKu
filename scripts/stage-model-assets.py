@@ -22,7 +22,7 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument('--audit',type=pathlib.Path,required=True)
     p.add_argument('--archive',type=pathlib.Path)
-    p.add_argument('--quality',choices=['lod','hi','textures'],required=True)
+    p.add_argument('--quality',choices=['lod','hi','textures','wheels'],required=True)
     p.add_argument('--texture-dir',type=pathlib.Path)
     p.add_argument('--batch-mb',type=int,default=160)
     p.add_argument('--apply',action='store_true',help='write this verified asset batch to the model-assets branch')
@@ -30,7 +30,10 @@ def main():
     audit=json.loads(args.audit.read_text())
     if audit.get('format')!='fanxing-delivered-glb-audit-v1':raise ValueError('invalid audited delivery')
     if not args.apply:raise SystemExit('No remote assets changed. Pass --apply after reviewing the audit.')
-    if args.quality=='textures':
+    if args.quality=='wheels':
+        assert args.archive
+        entries=[(path,row,row['member']) for path,row in audit['wheelAssets'].items()]
+    elif args.quality=='textures':
         assert args.texture_dir
         entries=[(f'shared/textures/{name}',row,name) for name,row in audit['textures'].items()]
     else:

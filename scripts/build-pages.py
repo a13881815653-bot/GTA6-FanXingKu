@@ -90,6 +90,8 @@ metadata['remoteModelAssetRoot']=remote_registry['assetRoot'] if remote_registry
 metadata['remoteModelBindingCount']=len(remote_registry['bindings']) if remote_registry else 0
 metadata['remoteModelFileCount']=sum(len(v) for v in remote_registry['models'].values()) if remote_registry else 0
 metadata['remoteModelTextureCount']=len(remote_registry['textures']) if remote_registry else 0
+metadata['remoteWheelComponentCount']=len(remote_registry.get('wheels',{}).get('components',{})) if remote_registry else 0
+metadata['remoteWheelMountedCount']=sum(v['status']=='mounted' for v in remote_registry.get('wheels',{}).get('mounts',{}).values()) if remote_registry else 0
 metadata['remoteModelSamples']=[]
 if remote_registry:
     # Verify representative original bytes of both tiers and a shared texture
@@ -102,6 +104,12 @@ if remote_registry:
         metadata['remoteModelSamples'].append({k:item[k] for k in ('path','bytes','sha256')})
     # Exercise repaired assets explicitly as well as the smallest representative
     # models. The emitted metadata is still just a small set of byte hashes.
+    wheel_parts=remote_registry.get('wheels',{}).get('components',{})
+    for prefix in ('rim_','tyre_'):
+        candidates=[v for k,v in wheel_parts.items() if k.startswith(prefix)]
+        if candidates:
+            item=min(candidates,key=lambda v:v['bytes'])
+            metadata['remoteModelSamples'].append({k:item[k] for k in ('path','bytes','sha256')})
     repaired_model=remote_registry['models'].get('pulsebike',{}).get('hi')
     repaired_texture=remote_registry['textures'].get('d231340785108cbd_lit.webp')
     for item in (repaired_model,repaired_texture):

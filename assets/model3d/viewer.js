@@ -64,7 +64,7 @@ window.FanxingVehicleModels = (() => {
             tex.bytes <= 0 || tex.bytes > 32 * 1024 * 1024) return null;
       }
     }
-    return {remote:true, modelId:id, assetRoot: remote.assetRoot, lod:qualities.lod, hi:qualities.hi};
+    return {remote:true, modelId:id, assetRoot: remote.assetRoot, lod:qualities.lod, hi:qualities.hi, wheel:remote.wheels?.mounts?.[id], components:remote.wheels?.components};
   }
   // The independently delivered collection includes models absent from the
   // current vehicle catalog. Expose them by their exact asset ID rather than
@@ -101,7 +101,7 @@ window.FanxingVehicleModels = (() => {
         const filtered=rows.filter(row=>row.search.includes(input.value.trim().toLowerCase()));
         const n=Math.max(1,Math.ceil(filtered.length/24));
         page=Math.min(n,page);
-        summary.textContent='原始双档模型 '+rows.length+' 种 · 匹配 '+filtered.length+' 种 · 第 '+page+' / '+n+' 页（独立轮组待接入）';
+        summary.textContent='原始双档模型 '+rows.length+' 种 · 匹配 '+filtered.length+' 种 · 第 '+page+' / '+n+' 页（轮组按原始配置装配）';
         grid.innerHTML=filtered.slice((page-1)*24,page*24).map(row=>
           '<article class="card model3d-directory-card"><div class="cover">'+
           (row.cover?'<img loading="lazy" decoding="async" alt="图鉴参考图片" src="'+esc(row.cover)+'">':'<div class="model3d-directory-empty">◇<small>未关联图鉴</small></div>')+
@@ -187,7 +187,7 @@ window.FanxingVehicleModels = (() => {
       }
       panelNode.hidden = false;
       status.textContent = entry.remote
-        ? '已收录双档原始3D模型 · 低模 ' + sizeLabel(entry.lod.bytes) + ' · 高清 ' + sizeLabel(entry.hi.bytes) + '（独立轮组待接入，按需加载）'
+        ? '已收录双档原始3D模型 · 低模 ' + sizeLabel(entry.lod.bytes) + ' · 高清 ' + sizeLabel(entry.hi.bytes) + '（按需加载）'
         : '已收录独立授权模型，可旋转、缩放并查看材质。';
       button.hidden = false;
       button.onclick = () => open(options.name, entry);
@@ -300,6 +300,7 @@ window.FanxingVehicleModels = (() => {
     const holder = activeDialog;
     activeDialog = null;
     holder.querySelector('model-viewer')?.remove();
+    holder.modelCleanup?.();
     if (holder.open) holder.close();
     holder.remove();
   }
@@ -309,7 +310,7 @@ window.FanxingVehicleModels = (() => {
     dialog.className = 'model3d-dialog';
     dialog.setAttribute('aria-label', '载具 3D 模型查看器');
     dialog.innerHTML = '<div class="model3d-window"><header class="model3d-header"><div><span class="model3d-eyebrow">载具模型 · 独立预览</span><h2 class="model3d-title"></h2></div><button class="model3d-close" type="button" aria-label="关闭模型">×</button></header>' +
-      (entry.remote ? '<div class="model3d-quality" aria-label="模型画质"><button type="button" data-model-quality="lod" aria-pressed="true">低模 · ' + sizeLabel(entry.lod.bytes) + '</button><button type="button" data-model-quality="hi" aria-pressed="false">高清 · ' + sizeLabel(entry.hi.bytes) + '</button><span class="model3d-hint">原始 GLB 预览 · 独立轮组待接入</span></div>' : '') +
+      (entry.remote ? '<div class="model3d-quality" aria-label="模型画质"><button type="button" data-model-quality="lod" aria-pressed="true">低模 · ' + sizeLabel(entry.lod.bytes) + '</button><button type="button" data-model-quality="hi" aria-pressed="false">高清 · ' + sizeLabel(entry.hi.bytes) + '</button><span class="model3d-hint">' + (entry.wheel?.status==='mounted'?'原始轮组已装配':entry.wheel?.status==='unconfigured'?'暂无原厂轮组配置':'原始模型预览') + '</span></div>' : '') +
       '<div class="model3d-stage"><div class="model3d-message" role="status" aria-live="polite"><span class="model3d-spinner" aria-hidden="true"></span><span class="model3d-message-text">正在初始化查看器…</span></div></div>' +
       '<footer class="model3d-footer"><div class="model3d-tools"><button type="button" data-model-rotate aria-pressed="false" disabled>自动旋转</button><button type="button" data-model-reset disabled>重置视角</button><button type="button" data-model-expand aria-pressed="false">扩大预览</button></div><span class="model3d-hint">拖动旋转 · 手势或滚轮缩放</span></footer></div>';
     dialog.querySelector('.model3d-title').textContent = title;
@@ -317,7 +318,8 @@ window.FanxingVehicleModels = (() => {
     const messageText = dialog.querySelector('.model3d-message-text'), rotate = dialog.querySelector('[data-model-rotate]');
     const reset = dialog.querySelector('[data-model-reset]'), expand = dialog.querySelector('[data-model-expand]');
     const qualityButtons = [...dialog.querySelectorAll('[data-model-quality]')];
-    let viewer, serial=0, currentQuality='lod';
+    let viewer, serial=0, currentQuality='lod', blobUrl, controller;
+    dialog.modelCleanup=()=>{controller?.abort();if(blobUrl)URL.revokeObjectURL(blobUrl);};
     dialog.querySelector('.model3d-close').onclick = dispose;
     dialog.addEventListener('close', () => { if (activeDialog === dialog) dispose(); });
     dialog.addEventListener('click', e => { if (e.target === dialog) dispose(); });
@@ -348,6 +350,8 @@ window.FanxingVehicleModels = (() => {
     };
     async function load(quality) {
       const request=++serial;currentQuality=quality;
+      controller?.abort();controller=new AbortController();
+      if(blobUrl){URL.revokeObjectURL(blobUrl);blobUrl=null;}
       qualityButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.modelQuality===quality)));
       let orbit='210deg 70deg 90%',target='auto auto auto';
       if(viewer?.loaded){
@@ -362,8 +366,12 @@ window.FanxingVehicleModels = (() => {
       rotate.setAttribute('aria-pressed','false');rotate.textContent='自动旋转';
       message.hidden=false;message.classList.remove('model3d-error');messageText.textContent='正在初始化查看器…';
       try{
-        const [src]=await Promise.all([entry.remote?Promise.resolve(entry.assetRoot+entry[quality].path):assetUrl(entry),library()]);
-        if(activeDialog!==dialog||request!==serial)return;
+        const signal=controller.signal;
+        const assembled=entry.remote&&entry.wheel?.status==='mounted';
+        if(assembled)messageText.textContent='正在装配原厂轮组…';
+        const [src]=await Promise.all([assembled?import(fileUrl('assets/model3d/wheels.js?v=3')).then(m=>m.assemble(entry,quality,signal)):entry.remote?Promise.resolve(entry.assetRoot+entry[quality].path):assetUrl(entry),library()]);
+        if(activeDialog!==dialog||request!==serial){if(assembled)URL.revokeObjectURL(src);return;}
+        if(assembled)blobUrl=src;
         const v=document.createElement('model-viewer');viewer=v;
         v.setAttribute('alt',title+'的 3D 模型');v.setAttribute('camera-controls','');v.setAttribute('touch-action','pan-y');
         v.setAttribute('environment-image','neutral');v.setAttribute('shadow-intensity','0.6');
@@ -379,7 +387,7 @@ window.FanxingVehicleModels = (() => {
           message.hidden=true;reset.disabled=rotate.disabled=false;setBusy(false);
         },{once:true});
         v.addEventListener('error',()=>failed('模型载入失败。请检查网络、模型资源及浏览器 WebGL 支持；可切换另一个档位。',request));
-        stage.prepend(v);messageText.textContent=quality==='hi'?'正在载入高清模型…':'正在载入模型…';v.setAttribute('src',src);
+        stage.prepend(v);messageText.textContent=quality==='hi'?'正在载入高清模型…':'正在载入模型…';v.dataset.quality=quality;v.setAttribute('src',src);
       }catch(error){failed('3D 查看器暂无法启动，请刷新重试。',request)}
     }
     qualityButtons.forEach(b=>b.onclick=()=>{
