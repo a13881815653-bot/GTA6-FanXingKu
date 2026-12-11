@@ -403,24 +403,49 @@ const content=document.querySelector('#map-panel-content');const box=document.qu
   };
  }
  function readArchive(raw){
-  const archive=JSON.parse(raw);
+  const archive=JSON.parse(raw.replace(/^\uFEFF/,''));
   if(archive?.format!=='fanxing-map-progress'||archive.version!==1)throw Error('请选择繁星库地图存档（版本 1）。');
   let skipped=0;
-  function markerIds(values){
-   if(!Array.isArray(values)||values.some(id=>typeof id!=='string'&&!Number.isSafeInteger(id)))throw Error('文件中的点位记录格式不正确。');
+  const unknown=new Set();
+  function markerIds(field,label){
+   if(!Object.hasOwn(archive,field))throw Error('存档缺少「'+label+'」字段。');
+   const values=archive[field];
+   if(!Array.isArray(values)||values.some(id=>typeof id==='string'?!id.trim():!Number.isSafeInteger(id)))throw Error('「'+label+'」字段中的点位编号格式不正确。');
    return [...new Set(values.map(String))].filter(id=>{
     if(data.markerById.has(id))return true;
     skipped++;
+    unknown.add(id);
     return false;
    });
   }
-  const completed=markerIds(archive.completed),checklist=markerIds(archive.checklist);
-  if(skipped&&!completed.length&&!checklist.length)throw Error('文件中的点位在繁星库里均无对应记录。');
-  return {completed,checklist,skipped};
+  const completed=markerIds('completed','已完成'),checklist=markerIds('checklist','已收藏');
+  if(skipped&&!completed.length&&!checklist.length)throw Error('文件中的点位在繁星库里均无对应记录。未识别编号：'+[...unknown].slice(0,5).join('、'));
+  return {completed,checklist,skipped,unknown:[...unknown],migration:archive.migration};
+ }
+ async function migrationWrites(migration){
+  if(migration===undefined)return {writes:[],message:''};
+  const validList=values=>Array.isArray(values)&&values.every(id=>typeof id==='string'&&id.trim());
+  if(!migration||!validList(migration.story)||!validList(migration.permanentlySold)||!validList(migration.warnings))throw Error('助手迁移资料缺少字段或格式有误。');
+  const trophies=await loadJSON('data/trophies.json');
+  const knownStory=new Set(trophies.chapters.flatMap(c=>c.missions.map(m=>m.id)));
+  const knownVehicles=new Set(data.vehicles.vehicles.map(v=>v.slug));
+  const story=[...new Set(migration.story)],sold=[...new Set(migration.permanentlySold)];
+  const unknown=story.filter(id=>!knownStory.has(id)).concat(sold.filter(id=>!knownVehicles.has(id)));
+  if(unknown.length)throw Error('助手迁移资料含无对应的任务或载具编号：'+unknown.slice(0,5).join('、'));
+  const completionKey='fanxing-completion-v1',garageKey='fanxing-vehicle-garage-v1';
+  const completion=JSON.parse(localStorage.getItem(completionKey)||'[]');
+  const garage=JSON.parse(localStorage.getItem(garageKey)||'{}');
+  const nextGarage={...garage};
+  sold.forEach(slug=>{nextGarage[slug]={...nextGarage[slug],sold:true}});
+  const writes=[];
+  if(story.length)writes.push([completionKey,JSON.stringify([...new Set([...completion,...story])])]);
+  if(sold.length)writes.push([garageKey,JSON.stringify(nextGarage)]);
+  const warnings=migration.warnings.slice(0,10).map(message=>message.slice(0,180));
+  return {writes,message:'迁移  '+story.length+' 条主线和 '+sold.length+' 条永久出售记录。'+(warnings.length?'未迁移：'+warnings.join(' '):'')};
  }
  let archiveStatus='';
  function archiveControls(){
-  return '<div class="map-panel-block"><h3>地图存档</h3><p class="map-muted">存档包含已完成和已收藏的点位。导入会合并现有进度。</p><div class="map-archive-actions"><button class="map-action" id="map-archive-save">保存本机存档</button><button class="map-action" id="map-archive-restore">恢复本机存档</button><button class="map-action" id="map-archive-export">导出 JSON</button><button class="map-action" id="map-archive-import">导入 JSON</button><button class="map-action" id="map-archive-clear">清除进度</button></div><input type="file" id="map-archive-file" accept=".json,application/json" hidden><p class="map-muted" id="map-archive-status" role="status">'+H(archiveStatus)+'</p></div>';
+  return '<div class="map-panel-block"><h3>地图存档</h3><p class="map-muted">存档包含已完成和已收藏的点位。导入会合并现有进度。</p><div class="map-archive-actions"><button class="map-action" id="map-archive-save">保存本机存档</button><button class="map-action" id="map-archive-restore">恢复本机存档</button><button class="map-action" id="map-archive-export">导出 JSON 文件</button><button class="map-action" id="map-archive-import">导入 JSON 文件</button><button class="map-action" id="map-archive-clear">清除进度</button></div><input type="file" id="map-archive-file" accept=".json,application/json" hidden><p class="map-muted" id="map-archive-status" role="status">'+H(archiveStatus)+'</p></div>';
  }
  function bindArchive(){
   const control=id=>content.querySelector('#map-archive-'+id);
@@ -429,9 +454,20 @@ const content=document.querySelector('#map-panel-content');const box=document.qu
    const status=control('status');
    if(status)status.textContent=message;
   }
-  function apply(completed,checklist,message){
+  function apply(completed,checklist,message,extraWrites=[]){
    const next={...prefs,completed,checklist};
-   localStorage.setItem(storeKey,JSON.stringify(next));
+   const writes=[[storeKey,JSON.stringify(next)],...extraWrites];
+   const previous=writes.map(([key])=>[key,localStorage.getItem(key)]);
+   let applied=0;
+   try{
+    for(const [key,value] of writes){localStorage.setItem(key,value);applied++;}
+   }catch(error){
+    for(const [key,value] of previous.slice(0,applied).reverse()){
+     if(value===null)localStorage.removeItem(key);
+     else localStorage.setItem(key,value);
+    }
+    throw error;
+   }
    prefs=next;
    archiveStatus=message;
    setSelectedLabel(current);
@@ -454,7 +490,7 @@ const content=document.querySelector('#map-panel-content');const box=document.qu
     apply(completed,checklist,'已恢复本机存档。'+(skipped?'跳过 '+skipped+' 条未匹配记录。':''));
    }
   });
-  control('export').onclick=()=>{
+  control('export').onclick=()=>run(()=>{
    const archive=mapArchive();
    const url=URL.createObjectURL(new Blob([JSON.stringify(archive,null,2)],{type:'application/json'}));
    const link=document.createElement('a');
@@ -465,7 +501,7 @@ const content=document.querySelector('#map-panel-content');const box=document.qu
    link.remove();
    setTimeout(()=>URL.revokeObjectURL(url),1000);
    report('已生成地图存档文件。');
-  };
+  });
   const fileInput=control('file');
   control('import').onclick=()=>fileInput.click();
   fileInput.onchange=async()=>{
@@ -476,14 +512,18 @@ const content=document.querySelector('#map-panel-content');const box=document.qu
    let raw;
    try{raw=await file.text()}catch{report('无法读取存档文件。');return;}
    if(serial!==generation||tab!=='checklist')return;
-   run(()=>{
-    const {completed,checklist,skipped}=readArchive(raw);
+   try{
+    const {completed,checklist,skipped,unknown,migration}=readArchive(raw);
+    const {writes,message}=await migrationWrites(migration);
+    if(serial!==generation||tab!=='checklist')return;
     const mergedCompleted=[...new Set([...prefs.completed,...completed])];
     const mergedChecklist=[...new Set([...prefs.checklist,...checklist])];
     const addedCompleted=mergedCompleted.length-new Set(prefs.completed).size;
     const addedChecklist=mergedChecklist.length-new Set(prefs.checklist).size;
-    apply(mergedCompleted,mergedChecklist,'已导入，新增 '+addedCompleted+' 个已完成点位和 '+addedChecklist+' 个已收藏点位。'+(skipped?'跳过 '+skipped+' 条未匹配记录。':''));
-   });
+    apply(mergedCompleted,mergedChecklist,'已导入，新增 '+addedCompleted+' 个已完成点位和 '+addedChecklist+' 个已收藏点位。'+(skipped?'跳过 '+skipped+' 条未匹配记录，点位编号：'+unknown.slice(0,5).join('、')+'。':'')+message,writes);
+   }catch(error){
+    if(serial===generation&&tab==='checklist')report(error instanceof SyntaxError?'无法读取 JSON 文件。':error.message||'导入失败。');
+   }
   };
   control('clear').onclick=()=>run(()=>{
    if(!prefs.completed.length&&!prefs.checklist.length){report('当前没有需要清除的点位进度。');return;}
