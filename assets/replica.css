@@ -118,3 +118,15 @@ body.sidebar-collapsed{--sidebar:64px}.sidebar-collapsed .side-head{justify-cont
  .sidebar-collapsed #collapse-sidebar .collapse-icon{display:inline-block}
  .sidebar-collapsed #collapse-sidebar .expand-icon{display:none}
 }
+
+.vehicle-types>summary {
+ display:list-item;
+ width:fit-content;
+ padding:8px 12px;
+ background:#38233e;
+ border:1px solid var(--db-card-border);
+ border-radius:10px;
+ cursor:pointer;
+}
+.vehicle-types>summary span{margin-inline-start:10px;color:#decce2;font-size:.85em}
+.vehicle-types>.chips{margin-top:10px}
