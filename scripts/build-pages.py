@@ -83,6 +83,30 @@ metadata={'commit':args.commit,'fileCount':len(selected)+2,'payloadBytes':size+m
           'localPhoto':example(local) if local else None,'remotePhoto':example(external[0]) if external else None,
           'localModel':example(local_model) if local_model else None,'remoteModel':example(external_models[0]) if external_models else None,
           'localHeat':example(local_heat) if local_heat else None,'remoteHeat':example(external_heat[0]) if external_heat else None}
+remote_model_manifest=output/'data/model3d/manifest.json'
+remote_registry=json.loads(remote_model_manifest.read_text()).get('remote')
+metadata['modelManifestSha256']=hashlib.sha256(remote_model_manifest.read_bytes()).hexdigest()
+metadata['remoteModelAssetRoot']=remote_registry['assetRoot'] if remote_registry else ''
+metadata['remoteModelBindingCount']=len(remote_registry['bindings']) if remote_registry else 0
+metadata['remoteModelFileCount']=sum(len(v) for v in remote_registry['models'].values()) if remote_registry else 0
+metadata['remoteModelTextureCount']=len(remote_registry['textures']) if remote_registry else 0
+metadata['remoteModelSamples']=[]
+if remote_registry:
+    # Verify representative original bytes of both tiers and a shared texture
+    # without including or downloading multi-GB assets in every Pages build.
+    for quality in ('lod','hi'):
+        item=min((v[quality] for v in remote_registry['models'].values()),key=lambda v:v['bytes'])
+        metadata['remoteModelSamples'].append({k:item[k] for k in ('path','bytes','sha256')})
+    if remote_registry['textures']:
+        item=next(iter(remote_registry['textures'].values()))
+        metadata['remoteModelSamples'].append({k:item[k] for k in ('path','bytes','sha256')})
+    # Exercise repaired assets explicitly as well as the smallest representative
+    # models. The emitted metadata is still just a small set of byte hashes.
+    repaired_model=remote_registry['models'].get('pulsebike',{}).get('hi')
+    repaired_texture=remote_registry['textures'].get('d231340785108cbd_lit.webp')
+    for item in (repaired_model,repaired_texture):
+        if item and not any(x['path']==item['path'] for x in metadata['remoteModelSamples']):
+            metadata['remoteModelSamples'].append({k:item[k] for k in ('path','bytes','sha256')})
 (output/'deployment.json').write_text(json.dumps(metadata,separators=(',',':')))
 actual_files=[f for f in output.rglob('*') if f.is_file()]
 actual_size=sum(f.stat().st_size for f in actual_files)

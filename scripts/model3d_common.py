@@ -29,6 +29,7 @@ EXTENSIONS = {
     "KHR_lights_punctual", "EXT_texture_webp"
 }
 DATA_IMAGE = re.compile(r"data:(image/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)")
+SHARED_IMAGE = re.compile(r"\.\./\.\./shared/textures/([a-f0-9]{16}(?:_lit)?\.webp)")
 
 def require(condition, message):
     if not condition:
@@ -64,6 +65,15 @@ def read_glb(path: Path):
     require(20 < size <= MAX_BYTES, f"GLB must be between 21 bytes and {MAX_BYTES} bytes")
     data = path.read_bytes()
     require(len(data) == size, "file changed during validation")
+    return validate_glb_bytes(data)
+
+def validate_glb_bytes(data: bytes, shared_textures: set[str] | None = None):
+    """Validate standard GLB bytes. Optional dependencies are restricted to
+    the explicitly provided shared WebP filename set, never arbitrary URLs.
+    The existing self-contained importer retains its strict default.
+    """
+    size = len(data)
+    require(20 < size <= MAX_BYTES, f"GLB must be between 21 bytes and {MAX_BYTES} bytes")
     magic, version, total = struct.unpack_from("<4sII", data)
     require(magic == b"glTF" and version == 2 and total == len(data),
             "not a complete, standard GLB v2 container")
@@ -90,13 +100,22 @@ def read_glb(path: Path):
         require(isinstance(name, str) and name in EXTENSIONS, f"unsupported extension: {name}; export without optional decoders")
     require(set(required) <= set(used), "extensionsRequired must be declared in extensionsUsed")
 
-    # Standard GLB loader will only need its embedded buffer and images.
-    # Reject all other URI fields, even inside extensions.
+    # Shared references are permitted only in the top-level images array
+    # and only for an explicitly enumerated, safe filename. No other URI
+    # fields can resolve outside an authorized delivery directory.
+    images = sequence(doc, "images")
+    image_objects = {id(i) for i in images if isinstance(i, dict)}
+    dependencies = set()
+    def shared_name(value):
+        match = SHARED_IMAGE.fullmatch(value) if isinstance(value, str) else None
+        return match[1] if match and shared_textures is not None and match[1] in shared_textures else None
     def no_external_uris(value):
         if isinstance(value, dict):
             for k, v in value.items():
                 if k == "uri":
-                    require(isinstance(v, str) and DATA_IMAGE.fullmatch(v), "external or unsupported URI in GLB")
+                    name = shared_name(v) if id(value) in image_objects else None
+                    require(isinstance(v, str) and (DATA_IMAGE.fullmatch(v) or name), "external or unsupported URI in GLB")
+                    if name:dependencies.add(name)
                 elif k == "extensions":
                     require(isinstance(v, dict) and set(v) <= set(used), "undeclared extension in GLB")
                     for child in v.values():
@@ -127,6 +146,9 @@ def read_glb(path: Path):
     for img in sequence(doc, "images"):
         require(isinstance(img, dict), "invalid embedded image")
         if "uri" in img:
+            if shared_name(img["uri"]):
+                require("bufferView" not in img and img.get("mimeType","image/webp")=="image/webp", "invalid shared image URI")
+                continue
             match = DATA_IMAGE.fullmatch(img["uri"])
             require(match is not None and "bufferView" not in img, "unsupported embedded image URI")
             mime = match[1]
@@ -213,7 +235,7 @@ def read_glb(path: Path):
         stack.append((ref, True))
         stack.extend((child, False) for child in sequence(item, "children"))
     require(found, "default scene has no renderable mesh")
-    return {"sha256": digest(data), "bytes": size, "meshCount": len(meshes)}
+    return {"sha256": digest(data), "bytes": size, "meshCount": len(meshes), "sharedTextures": sorted(dependencies)}
 
 def read_json(path):
     return json.loads(path.read_text(encoding="utf-8"))
@@ -235,6 +257,46 @@ def read_manifest(root: Path):
     data = read_json(path)
     require(data.get("format") == FORMAT and isinstance(data.get("entries"), dict), "invalid 3D manifest")
     return path, data
+
+REMOTE_ROOT = re.compile(r"https://raw\.githubusercontent\.com/a13881815653-bot/GTA6-FanXingKu/([a-f0-9]{40})/")
+MODEL_ID = re.compile(r"[a-z0-9_][a-z0-9_-]*")
+TEXTURE_NAME = re.compile(r"[a-f0-9]{16}(?:_lit)?\.webp")
+
+def verify_remote_manifest(root: Path, remote):
+    """Verify an immutable model-assets branch registry without downloading
+    every asset during each website build. Initial publication independently
+    checks the Git tree/blob identities against audited original bytes.
+    """
+    require(isinstance(remote, dict), "invalid remote model registry")
+    require(isinstance(remote.get("assetRoot"),str) and REMOTE_ROOT.fullmatch(remote["assetRoot"]),
+            "model registry must point to an immutable commit in the project's own repository")
+    valid_provenance(remote.get("source"), "remote model source")
+    valid_provenance(remote.get("license"), "remote model license")
+    models, textures, bindings = (remote.get(k) for k in ("models", "textures", "bindings"))
+    require(all(isinstance(x,dict) for x in (models,textures,bindings)) and bool(models), "invalid remote model registry maps")
+    def verify_asset(item, path, limit):
+        require(isinstance(item,dict) and item.get("path")==path, "invalid model asset path")
+        require(isinstance(item.get("sha256"),str) and re.fullmatch(r"[a-f0-9]{64}",item["sha256"]), "invalid asset hash")
+        require(isinstance(item.get("gitBlob"),str) and re.fullmatch(r"[a-f0-9]{40}",item["gitBlob"]), "invalid Git blob identity")
+        require(integer(item.get("bytes")) and 0<item["bytes"]<=limit, "asset is outside the supported size limit")
+    for name,item in textures.items():
+        require(TEXTURE_NAME.fullmatch(name), "invalid shared texture filename")
+        verify_asset(item, "shared/textures/"+name, 32*1024*1024)
+    for model_id,qualities in models.items():
+        require(MODEL_ID.fullmatch(model_id) and isinstance(qualities,dict) and set(qualities)=={"lod","hi"},
+                "every delivered model must provide both LOD and HI")
+        for quality,item in qualities.items():
+            verify_asset(item, f"models/{quality}/{model_id}.glb", MAX_BYTES)
+            refs=item.get("textures")
+            require(isinstance(refs,list) and all(isinstance(n,str) and n in textures for n in refs) and len(refs)==len(set(refs)),
+                    f"missing or invalid shared texture dependencies: {model_id} {quality}")
+    expected={}
+    for fp in sorted((root/"data"/"vehicles").glob("*.json")):
+        v=read_json(fp)
+        model_id=(v.get("model3d") or {}).get("model")
+        if model_id in models:expected[fp.stem]=model_id
+    require(bindings==expected,"remote model bindings must match exact catalog model IDs")
+    return len(bindings), sum(len(q) for q in models.values())
 
 def verify_manifest(root: Path):
     _, manifest = read_manifest(root)
@@ -263,4 +325,9 @@ def verify_manifest(root: Path):
     if model_dir.exists():
         files_present = {f.relative_to(root).as_posix() for f in model_dir.glob("*.glb")}
         require(files_present == unique, "model directory contains unmapped or missing GLBs")
-    return len(manifest["entries"]), len(unique)
+    remote=manifest.get("remote")
+    remote_bindings,remote_assets=(0,0)
+    if remote is not None:
+        remote_bindings,remote_assets=verify_remote_manifest(root,remote)
+        require(not (set(manifest["entries"]) & set(remote["bindings"])), "local and remote model bindings overlap")
+    return len(manifest["entries"])+remote_bindings, len(unique)+remote_assets

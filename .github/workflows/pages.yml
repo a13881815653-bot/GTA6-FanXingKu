@@ -73,7 +73,19 @@ jobs:
                   assert len(hosting['externalPaths'])==meta['externalPhotoCount']
                   assert len(hosting['externalModelPaths'])==meta['externalModelCount']
                   assert len(hosting['externalHeatPaths'])==meta['externalHeatCount']
-                  assert json.loads(fetch(base+'data/model3d/manifest.json?v='+expected))['format']=='fanxing-model3d-v1'
+                  model_bytes=fetch(base+'data/model3d/manifest.json?v='+expected)
+                  model_manifest=json.loads(model_bytes)
+                  assert model_manifest['format']=='fanxing-model3d-v1'
+                  assert hashlib.sha256(model_bytes).hexdigest()==meta['modelManifestSha256']
+                  remote=model_manifest.get('remote')
+                  if remote:
+                      assert remote['assetRoot']==meta['remoteModelAssetRoot']
+                      assert len(remote['bindings'])==meta['remoteModelBindingCount']
+                      assert sum(len(v) for v in remote['models'].values())==meta['remoteModelFileCount']
+                      assert len(remote['textures'])==meta['remoteModelTextureCount']
+                      for item in meta['remoteModelSamples']:
+                          data=fetch(remote['assetRoot']+urllib.parse.quote(item['path'],safe='/'))
+                          assert len(data)==item['bytes'] and hashlib.sha256(data).hexdigest()==item['sha256'],item['path']
                   assert json.loads(fetch(base+'data/map/observations-published.json?v='+expected))['format']=='fanxing-published-sightings-v1'
                   for item,root in [(meta['localPhoto'],base),(meta['remotePhoto'],hosting['rawBase']),
                                     (meta['localModel'],base),(meta['remoteModel'],hosting['rawBase']),
