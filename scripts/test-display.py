@@ -69,4 +69,11 @@ with sync_playwright() as w:
   assert not errs,errs
   print('PASS',width,'560 vehicles, 24/page, search/filter, 5 variants, exact 7/8 weighted grid, 3 overlay spots, compact preview, 44 region labels, 294 heat entries, 132 categories, point completion and map view',flush=True)
   p.close()
+ # The status card can wrap on smaller phones; don't cover the zoom controls.
+ for width,height in [(420,880),(360,640),(320,568)]:
+  p=b.new_page(viewport={'width':width,'height':height},is_mobile=True,has_touch=True,device_scale_factor=1)
+  p.route('**/assets/map/vendor/maplibre-gl.js',hook);p.goto(base+'#/map?heat=v-progen-emerus');waitmap(p,'#full-map-loading')
+  card=p.locator('#map-selection-box').bounding_box();nav=p.locator('.map-navigation').bounding_box();panel=p.locator('#map-control-panel').bounding_box();scale=p.locator('#map-scale').bounding_box()
+  assert nav['y']>=card['y']+card['height'] and scale['y']>=card['y']+card['height'] and nav['y']+nav['height']<=panel['y'],(width,height,card,nav,panel,scale)
+  p.close()
  b.close()

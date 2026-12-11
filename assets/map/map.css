@@ -159,3 +159,16 @@ body.map-mode{--sidebar:56px;overflow:hidden}
 .map-scale i{display:block;margin:3px auto 0;min-width:10px;height:6px;border:1.5px solid #fff;border-top:0;box-shadow:0 1px 2px #0008}
 .map-native-notice{bottom:60px}
 @media(max-width:767px){.map-scale{right:49px;top:74px;bottom:auto}.map-native-notice{top:270px;bottom:auto}}
+@media(max-width:767px){
+ .full-map .map-navigation,.full-map .map-control-panel:not(.collapsed)~.map-navigation{top:12px}
+ .full-map .map-scale{top:18px}
+ .full-map:has(.map-selection-box:not([hidden])) .map-navigation{top:var(--selection-bottom,96px)}
+ .full-map:has(.map-selection-box:not([hidden])) .map-scale{top:calc(var(--selection-bottom,96px) + 6px)}
+}
+@media(max-width:767px) and (max-height:700px){
+ .full-map .map-navigation{display:grid;grid-template-columns:repeat(2,32px);gap:4px}
+ .full-map .map-navigation button{width:32px;height:32px}
+ .full-map .map-scale{right:83px}
+}
+
+@media(max-width:767px) and (max-height:630px){.full-map .map-navigation{grid-template-columns:repeat(3,32px)}.full-map .map-scale{right:119px}}
