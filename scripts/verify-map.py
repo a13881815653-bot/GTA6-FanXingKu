@@ -49,6 +49,13 @@ assert len(idx['markers'])==len(rows)
 bundles={k:load('data/map/details/'+k+'.json') for k in cats}
 for x,y in zip(rows,idx['markers']):
  assert {**y,**bundles[x['key']][str(x['id'])]}==x,x['id']
+# Every original location entry has a stable linked atlas marker, including
+# the independent fixed records with numeric IDs.
+for file in (ROOT/'data/vehicles').glob('*.json'):
+ v=json.loads(file.read_text())['vehicle']
+ for location in v.get('locations') or []:
+  key=str(location.get('marker_id') or location.get('id'))
+  assert key in by and by[key].get('vehicle')==v['slug'],(v['slug'],key)
 for slug,record in dist.items():
  for id in record['fixedIds']:assert by[str(id)]['vehicle']==slug
  for s in record.get('samples',[]):assert math.isfinite(s['x']) and math.isfinite(s['y'])

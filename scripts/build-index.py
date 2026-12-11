@@ -11,5 +11,6 @@ for v in catalog['vehicles']:
  spec=detail.get('specs') or {}
  v['facets']={k:spec.get(k) for k in ('body_style','specialist','can_register','security_type')}
  v['facets']['stat_acceleration']=(detail.get('stats') or {}).get('acceleration')
+ v['facets']['stat_top_speed']=(detail.get('stats') or {}).get('top_speed_kmh')
  v['model_name']=detail.get('model_name')
 write(data/'catalog.json',catalog)
