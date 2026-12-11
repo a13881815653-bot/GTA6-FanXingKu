@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Check the map catalog, lazy detail split, vehicle linkage and exact local asset coverage."""
-import argparse,json,pathlib,math,re,xml.etree.ElementTree as ET
+import argparse,json,pathlib,math,re,hashlib,collections,decimal,xml.etree.ElementTree as ET
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser()
 parser.add_argument('--allow-missing-media',action='store_true',help='Development only: report outstanding downloads instead of failing.')
@@ -83,6 +83,26 @@ for e in index['entries']:
   assert (d['heatId'],d['sampleCount'],d['reportedFixedCount'])==(e['heatId'],e['sampleCount'],e['fixedCount'])
 print('PASS heat index:',index['meta'])
 print('PASS map:',len(source),'source markers,',len(rows)-len(source),'independent fixed points,',len(cats),'categories,',cat['meta']['supplementDescriptionCount'],'supplement descriptions')
+# Public point-share imports use exact disclosed coordinates and deterministic
+# site-local identifiers (not fabricated upstream IDs).
+public=[m for m in rows if m.get('sourceKind')=='public-share']
+assert len(public)==cat['meta'].get('publicSharePointCount',0)
+def xy_key(m):
+ return (m['key'],*(str(decimal.Decimal(str(m[k])).quantize(decimal.Decimal('0.01'))) for k in ('x','y')))
+coords=collections.Counter(xy_key(m) for m in rows)
+for m in public:
+ k,x,y=xy_key(m)
+ expected='public-'+hashlib.sha256((k+'\0'+x+'\0'+y+'\0'+' '.join(m['name'].split())).encode()).hexdigest()[:24]
+ assert m['id']==expected and coords[(k,x,y)]==1,m['id']
+ assert not m.get('supplementalFixed') and type(m['sourceListIndex']) is int and m['sourceListIndex']>0,m['id']
+ assert re.fullmatch(r'\d{4}-\d{2}-\d{2}',m['sourceObservedAt']),m['id']
+ assert -11008<=m['x']<=10112 and -9088<=m['y']<=11008,m['id']
+ if 'sourceGalleryFilenames' in m:
+  assert len(set(m['sourceGalleryFilenames']))==len(m['sourceGalleryFilenames'])
+  assert all(re.fullmatch(r'[a-zA-Z0-9_-]+\.(?:jpg|jpeg|png|webp|gif)',f) for f in m['sourceGalleryFilenames'])
+  assert m['pendingPhotoCount']>=0 and len(m['gallery'])+m['pendingPhotoCount']==len(m['sourceGalleryFilenames']),m['id']
+print('PASS public-share additions:',len(public))
+
 print('Point artwork files:',len(media)-len(failing),'of',len(media),'present; local raster tiles',n)
 print('Legacy distribution-array samples:',sum(len(x.get('samples') or []) for x in dist.values()))
 
