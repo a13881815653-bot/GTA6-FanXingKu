@@ -30,17 +30,6 @@
 }
 @media (prefers-reduced-motion: reduce) { .model3d-spinner { animation:none } }
 .model3d-panel-actions { display:flex; flex-wrap:wrap; gap:9px }
-.model3d-photo-open { margin-top:6px; border:1px solid #6c858c; color:#f3f4f5; font-weight:650; padding:9px 16px; background:#33464f; border-radius:9px; cursor:pointer }
-.model3d-photo-open:hover { background:#435e68 }
-.model3d-photo-stage { touch-action:none; user-select:none; cursor:grab; display:flex; align-items:center; justify-content:center }
-.model3d-photo-stage.model3d-zoomed { cursor:move }
-.model3d-original-image { display:block; position:absolute; inset:0; width:100%; height:100%; object-fit:contain; transform-origin:center center; pointer-events:none; -webkit-user-drag:none }
-.model3d-photo-stage .model3d-message { pointer-events:none }
-.model3d-image-prev, .model3d-image-next { position:absolute; top:50%; transform:translateY(-50%); z-index:3; border:1px solid #64777c; border-radius:50%; width:42px; height:42px; background:#12232ddc; color:#fff; font-size:25px; line-height:1; cursor:pointer }
-.model3d-image-prev { left:12px }.model3d-image-next { right:12px }
-.model3d-image-prev[hidden], .model3d-image-next[hidden] { display:none!important }
-.model3d-photo-counter { position:absolute; bottom:14px; right:16px; z-index:3; padding:6px 10px; background:#12232ddb; border-radius:14px; color:#ecf0f2; font-size:12px }
-[data-photo-zoom-value] { align-self:center; min-width:40px; font-size:12px; text-align:center }
 /* Isolate this dialog from the existing full-page photo dialog defaults. */
 .model3d-dialog { position:fixed; inset:0; height:fit-content; margin:auto; }
 .model3d-dialog .model3d-header button, .model3d-dialog .model3d-tools button { position:static; z-index:auto }
