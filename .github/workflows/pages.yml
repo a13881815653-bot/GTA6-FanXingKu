@@ -61,6 +61,10 @@ jobs:
                   assert b'assets/map/map.js' in html and b'assets/map/observations.js' in html
                   assert b'assets/model3d/' not in html and b'#/models' not in html
                   assert json.loads(fetch(base+'data/map/heat-index.json?v='+expected))['entries']
+                  for path,key in [('data/map/regions.json','regionsSha256'),('data/map/streets.json','streetsSha256')]:
+                      assert hashlib.sha256(fetch(base+path+'?v='+expected)).hexdigest()==meta[key]
+                  tile_config=json.loads(fetch(base+'assets/map/tile-manifest.json?v='+expected))
+                  assert tile_config['maxNativeZoom']==8 and tile_config['maxLocalZoom']==6
                   heat_bytes=fetch(base+'data/map/heat-data.json?v='+expected)
                   heat=json.loads(heat_bytes)
                   assert heat['format']=='fanxing-heat-data-v1' and hashlib.sha256(heat_bytes).hexdigest()==meta['heatManifestSha256']

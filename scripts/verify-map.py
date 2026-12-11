@@ -134,3 +134,19 @@ for key,record in heat['entries'].items():
   assert (ROOT/record['image']).read_bytes()[:8]==b'\x89PNG\r\n\x1a\n',key
   assert len(record['corners'])==4 and all(len(c)==2 and all(math.isfinite(v) for v in c) for c in record['corners']),key
 print('Imported heat spatial records:',len(heat['entries']),'grid cells:',sum(len(x.get('samples',[])) for x in heat['entries'].values()),'weighted observations:',sum(x['sampleCount'] for x in heat['entries'].values()),'named hotspots:',sum(len(x.get('spots',[])) for x in heat['entries'].values()))
+
+# Source-published geography is separate from the original map/heat point catalog.
+regions=load('data/map/regions.json');streets=load('data/map/streets.json')
+assert len(regions['counties'])==5 and len(regions['places'])==132 and len(regions['regionRings'])==88
+assert all(p['nameZh'] and 0<p['minZoom']<p['maxZoom'] for p in regions['counties']+regions['places'])
+assert sum(p['minZoom']==.01 for p in regions['counties']+regions['places'])==9
+for rings in [c['rings'] for c in regions['counties']]+list(regions['regionRings'].values()):
+ for ring in rings:
+  assert len(ring)>=3 and all(len(p)==2 and all(math.isfinite(v) for v in p) for p in ring)
+assert len(streets['streets'])==391 and len(streets['segs'])==165276
+for i in range(0,len(streets['segs']),6):
+ x,y,a,b,k,w=streets['segs'][i:i+6]
+ assert all(math.isfinite(v) for v in (x,y,a,b,w)) and type(k) is int and 0<=k<len(streets['streets'])
+assert tiles['maxLocalZoom']==6 and tiles['maxNativeZoom']==8
+assert tiles['remote']['bounds']=={'7':[59,77],'8':[118,154]}
+print('PASS geography: 5 county outlines, 132 place labels, 88 region datasets, 391 streets and 27,546 segments; local z6 / online z8')

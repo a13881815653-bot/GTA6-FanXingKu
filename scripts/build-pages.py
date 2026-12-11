@@ -3,8 +3,7 @@
 
 All source images and authorized heat assets remain in the public project
 repository. If the artifact cannot hold them all, the omitted originals are
-loaded from the same repository at the exact deployed commit. No upstream
-hotlinks or conversion is used.
+loaded from the same repository at the exact deployed commit. No upstream photo hotlinks or conversion is used. Native z7–z8 map tiles are loaded on demand from the public map service.
 """
 import argparse,json,pathlib,shutil,re,os,hashlib
 root=pathlib.Path(__file__).resolve().parents[1]
@@ -75,6 +74,7 @@ local_heat=next((path(f) for f in selected if path(f) in heat_paths),None)
 heat_manifest=output/'data/map/heat-data.json'
 heat_entries=json.loads(heat_manifest.read_text())['entries']
 metadata={'commit':args.commit,'fileCount':len(selected)+2,'payloadBytes':size+m.stat().st_size,
+          'regionsSha256':hashlib.sha256((output/'data/map/regions.json').read_bytes()).hexdigest(),'streetsSha256':hashlib.sha256((output/'data/map/streets.json').read_bytes()).hexdigest(),
           'heatManifestSha256':hashlib.sha256(heat_manifest.read_bytes()).hexdigest(),'heatEntryCount':len(heat_entries),'heatSampleWeight':sum(x['sampleCount'] for x in heat_entries.values()),'heatGridCount':sum(len(x.get('samples',[])) for x in heat_entries.values()),'heatSpotCount':sum(len(x.get('spots',[])) for x in heat_entries.values()),
           'externalPhotoCount':len(external),'externalHeatCount':len(external_heat),
           'localPhoto':example(local) if local else None,'remotePhoto':example(external[0]) if external else None,

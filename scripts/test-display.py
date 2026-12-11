@@ -53,10 +53,10 @@ with sync_playwright() as w:
   p.locator('[data-theme=day]').click();p.locator('[data-theme=night]').click()
   p.locator('[data-heat-spot]').first.click();p.wait_for_timeout(500)
   p.locator('.heat-open').click();waitmap(p,'#full-map-loading')
-  expect(p.locator('.map-vehicle-result-summary')).to_contain_text('294');expect(p.locator('[data-heat]')).to_have_count(8);assert inspect(p)['regionCount']==44;expect(p.locator('#map-scale')).to_contain_text('游戏单位')
+  expect(p.locator('.map-vehicle-result-summary')).to_contain_text('294');expect(p.locator('[data-heat]')).to_have_count(8);assert inspect(p)['regionCount']==137;expect(p.locator('#map-scale')).to_contain_text('游戏单位')
   p.locator('#region-label-toggle').uncheck();assert inspect(p)['labels']=='none'
   p.locator('#region-label-toggle').check();assert inspect(p)['labels']=='visible'
-  p.locator('.map-region-list summary').click();expect(p.locator('[data-region-id]')).to_have_count(44);p.locator('[data-region-id]').first.click()
+  p.locator('.map-region-list summary').click();expect(p.locator('[data-region-id]')).to_have_count(137);p.locator('[data-region-id]').filter(has_text='凯莉郡').first.click();assert p.evaluate("()=>window.__testMaps.at(-1).getSource('region-outline')._data.features.length>0")
   p.locator('[data-map-tab=categories]').click();expect(p.locator('[data-category]')).to_have_count(132)
   p.locator('#show-all-categories').click();expect(p.locator('#map-selected-count')).to_have_text('132')
   p.locator('#hide-all-categories').click();expect(p.locator('#map-selected-count')).to_have_text('0')
@@ -67,7 +67,7 @@ with sync_playwright() as w:
   p.locator('#map-home').click();p.wait_for_timeout(700);assert inspect(p)['total']==8
   p.goto(base+'?view=wide#/vehicles/rugger-hemming');panel=p.locator('.vehicle-map-panel');panel.scroll_into_view_if_needed();waitmap(p,'.map-loading');st=inspect(p);assert st['count']==36 and st['total']==entries['v-rugger-hemming']['sampleCount'];assert all(0<=v['x']<=st['width'] and 0<=v['y']<=st['height'] for v in st['xy']),st
   assert not errs,errs
-  print('PASS',width,'560 vehicles, 24/page, search/filter, 5 variants, exact 7/8 weighted grid, 3 overlay spots, compact preview, 44 region labels, 294 heat entries, 132 categories, point completion and map view',flush=True)
+  print('PASS',width,'560 vehicles, 24/page, search/filter, 5 variants, exact 7/8 weighted grid, 3 overlay spots, compact preview, 137 region labels, 294 heat entries, 132 categories, point completion and map view',flush=True)
   p.close()
  # The status card can wrap on smaller phones; don't cover the zoom controls.
  for width,height in [(420,880),(360,640),(320,568)]:
