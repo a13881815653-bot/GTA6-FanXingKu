@@ -54,6 +54,7 @@ with sync_playwright() as w:
   p.locator('[data-theme=day]').click();p.locator('[data-theme=night]').click()
   p.locator('[data-heat-spot]').first.click();p.wait_for_timeout(500)
   p.locator('.heat-open').click();waitmap(p,'#full-map-loading')
+  if p.locator('#map-open-panel').is_visible(): p.locator('#map-open-panel').click()
   expect(p.locator('.map-vehicle-result-summary')).to_contain_text('294');expect(p.locator('[data-heat]')).to_have_count(8);assert inspect(p)['regionCount']==137;expect(p.locator('#map-scale')).to_contain_text('游戏单位')
   p.locator('#region-label-toggle').uncheck();assert inspect(p)['labels']=='none'
   p.locator('#region-label-toggle').check();assert inspect(p)['labels']=='visible'
@@ -75,6 +76,7 @@ with sync_playwright() as w:
   p=b.new_page(viewport={'width':width,'height':height},is_mobile=True,has_touch=True,device_scale_factor=1)
   p.add_locator_handler(p.locator("#release-notice"), lambda: p.locator("#release-notice button").click())
   p.route('**/assets/map/vendor/maplibre-gl.js',hook);p.goto(base+'#/map?heat=v-progen-emerus');waitmap(p,'#full-map-loading')
+  p.locator('#map-open-panel').click()
   card=p.locator('#map-selection-box').bounding_box();nav=p.locator('.map-navigation').bounding_box();panel=p.locator('#map-control-panel').bounding_box();scale=p.locator('#map-scale').bounding_box()
   assert nav['y']>=card['y']+card['height'] and scale['y']>=card['y']+card['height'] and nav['y']+nav['height']<=panel['y'],(width,height,card,nav,panel,scale)
   p.close()

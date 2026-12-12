@@ -19,7 +19,7 @@ with sync_playwright() as w:
         page.goto(base+'#/map',wait_until='domcontentloaded')
         page.wait_for_function("()=>window.__testMaps?.at(-1)?.getLayer('region-overview')",timeout=45000)
         expect(page.locator('#full-map-loading')).to_have_count(0,timeout=45000)
-        page.locator('#map-close-panel').click()
+        if width>=768: page.locator('#map-close-panel').click()
         page.evaluate("()=>{let m=window.__testMaps.at(-1);m.jumpTo({zoom:m.getMinZoom(),bearing:0,pitch:0})}")
         page.wait_for_function("()=>{let m=window.__testMaps.at(-1);return new Set(m.queryRenderedFeatures({layers:['region-overview']}).map(f=>f.properties.key)).size===9}",timeout=20000)
         assert page.evaluate("""()=>{let m=window.__testMaps.at(-1),c=m.getContainer();return m.getSource('overview-labels')._data.features.every(f=>{let p=m.project(f.geometry.coordinates);return p.x>=0&&p.x<=c.clientWidth&&p.y>=0&&p.y<=c.clientHeight})}""")

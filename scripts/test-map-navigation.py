@@ -13,6 +13,10 @@ with sync_playwright() as w:
   errs=[];p.on('pageerror',lambda e:errs.append(str(e)))
   p.goto(base+'#/map',wait_until='domcontentloaded')
   expect(p.locator('#full-map-loading')).to_have_count(0,timeout=45000)
+  if ww<768:
+   expect(p.locator('.map-compact-rail')).to_be_visible()
+   expect(p.locator('#map-control-panel')).to_be_hidden()
+   p.locator('[data-compact-tab=categories]').click()
   expect(p.locator('[data-map-tab]')).to_have_count(4)
   expect(p.locator('[data-category]')).to_have_count(130)
   p.screenshot(path=str(out/('final-'+str(ww)+'.png')),timeout=60000)

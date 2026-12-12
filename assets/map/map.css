@@ -419,3 +419,37 @@ body.map-mode{--sidebar:56px;overflow:hidden}
 }
 .map-category-sub>svg {width:18px;height:18px}
 .full-map .map-type-item.active {background:#ffffff38;border-color:#ffffff7a}
+
+#full-map-loading {
+ z-index:12;
+ pointer-events:auto;
+ background:radial-gradient(ellipse at center,#28193591,#130e24cf);
+}
+.map-progress {
+ --fill:linear-gradient(90deg,#c29aff,#ff95bf 55%,#ffdaab);
+ width:min(320px,88%);
+ padding:21px 23px 18px;
+ border:1px solid #ffffff30;
+ border-radius:20px;
+ background:linear-gradient(135deg,#ffffff12,transparent 62%),var(--panel,#321a3a);
+ box-shadow:0 16px 44px #0b051c66,inset 0 1px #ffffff12;
+ text-align:left;
+}
+.map-progress-heading {display:flex;align-items:center;gap:9px;font-size:16px}
+.map-progress-heading svg {width:21px;height:21px;color:#ffdaab}
+.map-progress-percent {margin-left:auto;color:#ffdaab;font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+.map-progress progress {
+ display:block;
+ appearance:none;
+ width:100%;
+ height:8px;
+ margin:15px 0 11px;
+ border:0;
+ border-radius:8px;
+ overflow:hidden;
+ background:#ffffff21;
+}
+.map-progress progress::-webkit-progress-bar {background:transparent}
+.map-progress progress::-webkit-progress-value {background:var(--fill);border-radius:8px}
+.map-progress progress::-moz-progress-bar {background:var(--fill);border-radius:8px}
+.map-progress-status {font-size:13px;line-height:1.5;color:#ffffffc9}

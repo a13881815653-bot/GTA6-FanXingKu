@@ -16,7 +16,7 @@ with sync_playwright() as w:
   page.route('**/assets/map/vendor/maplibre-gl.js',lambda r:r.fulfill(content_type='application/javascript',body=vendor))
   page.goto(url,wait_until='domcontentloaded');page.wait_for_function("()=>window.__testMaps?.at(-1)?.getLayer('region-overview')",timeout=45000)
   assert page.evaluate("()=>!window.__testMaps.at(-1)._fanxingMesh3d")
-  page.locator('#map-close-panel').click()
+  if width>=768: page.locator('#map-close-panel').click()
   page.evaluate("""()=>{let m=window.__testMaps.at(-1),f=m.getSource('region-labels')._data.features.find(f=>f.properties.name==='傍湾区');m.jumpTo({center:f.geometry.coordinates,zoom:5.6,pitch:52,bearing:20})}""")
   page.wait_for_function("()=>{let t=window.__testMaps.at(-1)._fanxingMesh3d;return t?.visible>=2&&t.renderedTriangles>10000}",timeout=60000)
   page.wait_for_function("()=>window.__testMaps.at(-1)._fanxingMesh3d.loading===0",timeout=60000)

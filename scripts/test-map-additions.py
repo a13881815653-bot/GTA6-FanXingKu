@@ -18,6 +18,7 @@ with sync_playwright() as w:
         page.goto(BASE+'#/map',wait_until='domcontentloaded')
         expect(page.locator('#full-map-canvas canvas')).to_be_visible(timeout=45000)
         expect(page.locator('#full-map-loading')).to_have_count(0,timeout=45000)
+        if width<768: page.locator('#map-open-panel').click()
         for i,m in enumerate(points):
             page.locator('[data-map-tab=categories]').click()
             page.locator('#map-category-search').fill(m['id'])
