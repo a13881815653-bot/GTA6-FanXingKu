@@ -13,7 +13,7 @@ const VehicleTools = (() => {
   if(!response.ok)throw Error('载具资料加载失败');
   return response.json();
  }
- const points=()=>pointRequest??=json('data/map/catalog-index.json').then(data=>{
+ const points=()=>pointRequest??=json('data/map/catalog-index.json?v=20261212-catalog-004-008').then(data=>{
   const result=new Map();
   for(const point of data.markers){
    if(!vehicleLookup.has(point.vehicle))continue;
@@ -151,7 +151,7 @@ const VehicleTools = (() => {
   ['注册费用',d=>moneyText(d.vehicle.economy?.cost_to_register)]
  ];
  async function detail(slug){
-  if(!detailCache.has(slug))detailCache.set(slug,await json('data/vehicles/'+encodeURIComponent(slug)+'.json'));
+  if(!detailCache.has(slug))detailCache.set(slug,await json('data/vehicles/'+encodeURIComponent(slug)+'.json?v=20261212'));
   return detailCache.get(slug);
  }
  async function compare(params,isCurrent){

@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""Browser regression for public-share map additions (serve the repo first)."""
+"""Browser regression for December 12 map additions (serve the repo first)."""
 import json, os, pathlib, re
 from playwright.sync_api import sync_playwright, expect
 
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 BASE=os.environ.get('FANXING_URL','http://127.0.0.1:3013/').rstrip('/')+'/'
 catalog=json.loads((ROOT/'data/map/catalog.json').read_text())
-points=[m for m in catalog['markers'] if m.get('sourceKind')=='public-share']
-assert points and len(points)==catalog['meta']['publicSharePointCount']
+by_id={m['id']:m for m in catalog['markers']}
+points=[by_id[k] for k in ('mykx-932973','mykx-932963','yellow-loot-box-808','meteorite-328','vehicle-spawn-420')]
 with sync_playwright() as w:
     browser=w.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or None,args=['--no-sandbox','--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     for width,height in [(1280,900),(420,880)]:
         page=browser.new_page(viewport={'width':width,'height':height},device_scale_factor=1,is_mobile=width<600,has_touch=width<600)
+        page.add_locator_handler(page.locator("#release-notice"), lambda: page.locator("#release-notice button").click())
         errors=[]
         page.on('pageerror',lambda e:errors.append(str(e)))
         page.goto(BASE+'#/map',wait_until='domcontentloaded')

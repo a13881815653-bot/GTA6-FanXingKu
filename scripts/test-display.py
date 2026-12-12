@@ -24,6 +24,7 @@ with sync_playwright() as w:
  b=w.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or None,args=['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
  for width,height in [(1280,900),(420,880)]:
   p=b.new_page(viewport={'width':width,'height':height},device_scale_factor=1,is_mobile=width<600,has_touch=width<600)
+  p.add_locator_handler(p.locator("#release-notice"), lambda: p.locator("#release-notice button").click())
   errs=[];p.on('pageerror',lambda e:errs.append(str(e)));p.on('console',lambda e:print('CONSOLE',e.type,e.text[:180],flush=True) if e.type=='error' else None);p.route('**/assets/map/vendor/maplibre-gl.js',hook)
   p.goto(base+'#/');expect(p.locator('.card')).to_have_count(24);expect(p.locator('#summary')).to_contain_text('560')
   p.locator('.card img').first.wait_for(state='visible');p.wait_for_function("[...document.querySelectorAll('.card .cover img')].slice(0,1).every(i=>i.complete&&i.naturalWidth>0)");p.screenshot(path=str(out/f'list-{width}.png'))
@@ -57,8 +58,8 @@ with sync_playwright() as w:
   p.locator('#region-label-toggle').uncheck();assert inspect(p)['labels']=='none'
   p.locator('#region-label-toggle').check();assert inspect(p)['labels']=='visible'
   p.locator('.map-region-list summary').click();expect(p.locator('[data-region-id]')).to_have_count(137);p.locator('[data-region-id]').filter(has_text='凯莉郡').first.click();assert p.evaluate("()=>window.__testMaps.at(-1).getSource('region-outline')._data.features.length>0")
-  p.locator('[data-map-tab=categories]').click();expect(p.locator('[data-category]')).to_have_count(132)
-  p.locator('#show-all-categories').click();expect(p.locator('#map-selected-count')).to_have_text('132')
+  p.locator('[data-map-tab=categories]').click();expect(p.locator('[data-category]')).to_have_count(130)
+  p.locator('#show-all-categories').click();expect(p.locator('#map-selected-count')).to_have_text('130')
   p.locator('#hide-all-categories').click();expect(p.locator('#map-selected-count')).to_have_text('0')
   p.locator('#map-category-search').fill('vehicle-spawn-149');p.locator('[data-find-point=vehicle-spawn-149]').click();expect(p.locator('.point-title')).to_contain_text('艾梅鲁斯')
   p.locator('[data-complete=vehicle-spawn-149]').click();expect(p.locator('[data-complete=vehicle-spawn-149]')).to_contain_text('已完成')
@@ -67,11 +68,12 @@ with sync_playwright() as w:
   p.locator('#map-home').click();p.wait_for_timeout(700);assert inspect(p)['total']==8
   p.goto(base+'?view=wide#/vehicles/rugger-hemming');panel=p.locator('.vehicle-map-panel');panel.scroll_into_view_if_needed();waitmap(p,'.map-loading');st=inspect(p);assert st['count']==36 and st['total']==entries['v-rugger-hemming']['sampleCount'];assert all(0<=v['x']<=st['width'] and 0<=v['y']<=st['height'] for v in st['xy']),st
   assert not errs,errs
-  print('PASS',width,'560 vehicles, 24/page, search/filter, 5 variants, exact 7/8 weighted grid, 3 overlay spots, compact preview, 137 region labels, 294 heat entries, 132 categories, point completion and map view',flush=True)
+  print('PASS',width,'560 vehicles, 24/page, search/filter, 5 variants, exact 7/8 weighted grid, 3 overlay spots, compact preview, 137 region labels, 294 heat entries, 130 categories, point completion and map view',flush=True)
   p.close()
  # The status card can wrap on smaller phones; don't cover the zoom controls.
  for width,height in [(420,880),(360,640),(320,568)]:
   p=b.new_page(viewport={'width':width,'height':height},is_mobile=True,has_touch=True,device_scale_factor=1)
+  p.add_locator_handler(p.locator("#release-notice"), lambda: p.locator("#release-notice button").click())
   p.route('**/assets/map/vendor/maplibre-gl.js',hook);p.goto(base+'#/map?heat=v-progen-emerus');waitmap(p,'#full-map-loading')
   card=p.locator('#map-selection-box').bounding_box();nav=p.locator('.map-navigation').bounding_box();panel=p.locator('#map-control-panel').bounding_box();scale=p.locator('#map-scale').bounding_box()
   assert nav['y']>=card['y']+card['height'] and scale['y']>=card['y']+card['height'] and nav['y']+nav['height']<=panel['y'],(width,height,card,nav,panel,scale)

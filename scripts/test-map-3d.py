@@ -11,6 +11,7 @@ with sync_playwright() as w:
  b=w.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),args=['--no-sandbox','--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
  for width,height in [(1280,800),(420,860)]:
   page=b.new_page(viewport={'width':width,'height':height},is_mobile=width<600,has_touch=width<600)
+  page.add_locator_handler(page.locator("#release-notice"), lambda: page.locator("#release-notice button").click())
   errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
   page.route('**/assets/map/vendor/maplibre-gl.js',lambda r:r.fulfill(content_type='application/javascript',body=vendor))
   page.goto(url,wait_until='domcontentloaded');page.wait_for_function("()=>window.__testMaps?.at(-1)?.getLayer('region-overview')",timeout=45000)

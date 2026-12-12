@@ -155,7 +155,7 @@ window.FanxingWeapons = (() => {
     try {
       const slug = route.split('/')[2];
       if (slug && !/^[a-z0-9-]+$/.test(slug)) throw Error('Invalid weapon');
-      const data = await load(slug ? 'data/weapons/' + slug + '.json' : 'data/weapons/catalog.json');
+      const data = await load(slug ? 'data/weapons/' + slug + '.json?v=2' : 'data/weapons/catalog.json');
       if (!isCurrent()) return;
       if (slug) {
         document.querySelector('#header-crumb').innerHTML='<a class="header-previous" href="#/weapons">GTA 6 武器</a><span class="header-small-sep">/</span><span>'+escape(name(data.weapon))+'</span>';

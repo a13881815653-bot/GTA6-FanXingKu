@@ -49,8 +49,10 @@ assert len(idx['markers'])==len(rows)
 bundles={k:load('data/map/details/'+k+'.json') for k in cats}
 for x,y in zip(rows,idx['markers']):
  assert {**y,**bundles[x['key']][str(x['id'])]}==x,x['id']
-# Every original location entry has a stable linked atlas marker, including
-# the independent fixed records with numeric IDs.
+assert len(source)==len(rows)==cat['meta']['catalogMarkerCount']
+assert not idx.get('retired') and not cat.get('retired')
+assert set(idx.get('aliases',{}).values())<=set(by)
+# Every remaining vehicle location must link to a current map marker.
 for file in (ROOT/'data/vehicles').glob('*.json'):
  v=json.loads(file.read_text())['vehicle']
  for location in v.get('locations') or []:

@@ -10,6 +10,7 @@ with sync_playwright() as w:
     browser=w.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH','/usr/bin/chromium'),args=['--no-sandbox','--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     for width,height in [(1440,900),(420,880),(320,568)]:
         page=browser.new_page(viewport={'width':width,'height':height},is_mobile=width<600,has_touch=width<600)
+        page.add_locator_handler(page.locator("#release-notice"), lambda: page.locator("#release-notice button").click())
         native=[]; remote=[]; errors=[]
         page.on('response',lambda r:native.append(r.url) if '/tiles/' in r.url and '/6/' in r.url and r.status==200 else None)
         page.on('response',lambda r:remote.append(r.url) if 'cdn-gta-maps.antwen.cn' in r.url and '/8/' in r.url and r.status==200 else None)

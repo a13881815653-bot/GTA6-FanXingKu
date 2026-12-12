@@ -7,6 +7,7 @@ with sync_playwright() as w:
     b=w.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH','/usr/bin/chromium'),args=['--no-sandbox','--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     for width in (420,1280):
         p=b.new_page(viewport={'width':width,'height':880},is_mobile=width==420,has_touch=width==420)
+        p.add_locator_handler(p.locator("#release-notice"), lambda: p.locator("#release-notice button").click())
         requests=[]
         p.on('request',lambda r:requests.append(r.url))
         p.goto(base+'#/',wait_until='domcontentloaded')

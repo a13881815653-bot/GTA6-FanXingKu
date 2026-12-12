@@ -157,7 +157,7 @@ window.FanxingTrophies = (() => {
     document.querySelector('#header-crumb').textContent='GTA 6 100% 收集与奖杯';
     app.innerHTML='<main class="loading">正在载入收集清单…</main>';
     try{
-      resources ||= Promise.all([fetchJSON('data/trophies.json'),fetchJSON('data/map/catalog-index.json')]).catch(e=>{resources=null;throw e;});
+      resources ||= Promise.all([fetchJSON('data/trophies.json'),fetchJSON('data/map/catalog-index.json?v=20261212-catalog-004-008')]).catch(e=>{resources=null;throw e;});
       const [data,atlas]=await resources;
       if(!isCurrent())return;
       draw(app,data,atlas,new URLSearchParams(hash.split('?')[1]).get('tab')==='trophies'?'trophies':'checklist');

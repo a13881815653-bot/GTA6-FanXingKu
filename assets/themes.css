@@ -1,0 +1,40 @@
+.theme-picker { margin-left:auto; flex:none; display:flex; align-items:center }
+#site-theme { font-size:14px; padding:6px 8px; color:white; background:var(--control); cursor:pointer; color-scheme:dark }
+.topbar #header-crumb { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+@media(max-width:540px){
+  #site-theme { padding:5px 3px; font-size:12px }
+  .topbar .database-mark b,.topbar .header-separator { display:none }
+}
+html[data-theme="sky"] {
+  --bg:#3f3372; --panel:#221b42; --panel2:#352960; --control:rgba(20,16,44,.9);
+  --card-surface:rgba(26,20,54,.42); --muted:#cfc7e6; --pink:#725da9;
+  --bar:radial-gradient(ellipse 28% 160% at 46% 100%,rgba(120,62,120,.7),transparent 70%),linear-gradient(90deg,#2a2148,#33264f,#2a2148);
+  --rail:linear-gradient(#33264f,#201a3a);
+}
+html[data-theme="sky"] body {
+  background:radial-gradient(ellipse 45% 40% at 68% 42%,rgba(230,222,255,.1),transparent 70%),linear-gradient(200deg,#5d4c96,#4b3d82 30%,#392e68 62%,#2b2250) fixed;
+}
+html[data-theme="sky"] body::before { background-color:rgba(22,16,48,.62) }
+html[data-theme="ls"] {
+  --bg:#1d272b; --panel:#121814; --panel2:#203528; --control:rgba(16,21,18,.9);
+  --card-surface:rgba(16,21,18,.72); --muted:#cddbd0; --pink:#347456;
+  --bar:rgba(16,21,18,.86); --rail:linear-gradient(#101512ed,#0e1310ef);
+  --landscape:url("theme/ls-bg.webp");
+}
+html[data-theme="ls"] body { background:var(--bg) }
+html[data-theme="ls"] body::before {
+  inset:0; height:auto; mask:none; -webkit-mask:none; opacity:1;
+  background:linear-gradient(rgba(8,12,10,.4),rgba(8,12,10,.64)),var(--landscape) center bottom/cover no-repeat;
+}
+@media(max-width:767px){
+  html[data-theme="ls"] { --landscape:url("theme/ls-bg-m.webp") }
+}
+html[data-theme="ls"] :is(.topbar,.sidebar)::before,
+html[data-theme="ls"] :is(.topbar,.sidebar)::after { display:none }
+html:is([data-theme="sky"],[data-theme="ls"]) {
+  & .topbar { background:var(--bar) }
+  & :is(.sidebar,.full-map .map-control-panel,.map-compact-rail,.map-site-rail) { background:var(--rail) }
+  & :is(.card,.weapon-card,.property-panel,.weapon-panel,.panel,.trophy-card,.map-panel-block,.point-section) { background-color:var(--card-surface) }
+  & :is(.card,.weapon-card):hover { background-color:var(--panel2) }
+  & :is(.map-category-head,.map-group-heading,.map-tabs,.map-tool,.map-location-name,.map-category-group,.map-vehicle-row,.map-search-wrap,.map-tab-bar) { background-color:var(--panel) }
+}

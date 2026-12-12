@@ -6,8 +6,9 @@ data=root/'data/map'
 catalog=json.loads((data/'catalog.json').read_text())
 def dump(path,v):
  path.write_text(json.dumps(v,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
-fields=('id','key','seq','x','y','name','en','vehicle','supplementalFixed')
+fields=('id','key','seq','x','y','name','en','vehicle')
 index={'meta':catalog['meta'],'groups':catalog['groups'],'markers':[]}
+index['aliases']=catalog.get('aliases',{})
 bundles={}
 for m in catalog['markers']:
  k=m['key'];assert re.fullmatch(r'[a-zA-Z0-9_-]+',k),k

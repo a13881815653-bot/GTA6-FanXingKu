@@ -4,7 +4,7 @@ window.FanxingGuides = (() => {
   const cache = new Map();
   function load(path) {
     if (!cache.has(path)) {
-      cache.set(path,fetch('data/guides/'+path+'.json?v=1').then(response=>{
+      cache.set(path,fetch('data/guides/'+path+'.json?v=2').then(response=>{
         if (!response.ok) throw Error('HTTP '+response.status);
         return response.json();
       }).catch(error=>{cache.delete(path);throw error;}));
