@@ -158,20 +158,8 @@ body.map-mode{--sidebar:56px;overflow:hidden}
 .map-scale{position:absolute;right:65px;bottom:32px;z-index:4;color:white;text-align:center;line-height:1.25;font-size:10px;text-shadow:0 1px 3px #000,0 0 4px #000;pointer-events:none}
 .map-scale i{display:block;margin:3px auto 0;min-width:10px;height:6px;border:1.5px solid #fff;border-top:0;box-shadow:0 1px 2px #0008}
 .map-native-notice{bottom:60px}
-@media(max-width:767px){.map-scale{right:49px;top:74px;bottom:auto}.map-native-notice{top:270px;bottom:auto}}
-@media(max-width:767px){
- .full-map .map-navigation,.full-map .map-control-panel:not(.collapsed)~.map-navigation{top:12px}
- .full-map .map-scale{top:18px}
- .full-map:has(.map-selection-box:not([hidden])) .map-navigation{top:var(--selection-bottom,96px)}
- .full-map:has(.map-selection-box:not([hidden])) .map-scale{top:calc(var(--selection-bottom,96px) + 6px)}
-}
-@media(max-width:767px) and (max-height:700px){
- .full-map .map-navigation{display:grid;grid-template-columns:repeat(2,32px);gap:4px}
- .full-map .map-navigation button{width:32px;height:32px}
- .full-map .map-scale{right:83px}
-}
+@media(max-width:767px){.map-native-notice{top:270px;bottom:auto}}
 
-@media(max-width:767px) and (max-height:630px){.full-map .map-navigation{grid-template-columns:repeat(3,32px)}.full-map .map-scale{right:119px}}
 
 /* Compact map navigation: a dedicated site rail, four primary map tabs,
    and a non-reserving compact rail when the panel is folded. */
@@ -239,19 +227,27 @@ body.map-mode{--sidebar:56px;overflow:hidden}
  .map-compact-rail{top:auto;bottom:12px;left:12px;right:auto;width:auto;flex-direction:row;gap:5px;padding:6px 8px;max-width:calc(100% - 24px)}
  .map-compact-rail #map-open-panel{height:33px;border-bottom:0;border-right:1px solid #ffffff18}
  #map-open-panel svg{transform:rotate(-90deg)}
- .full-map .map-navigation,.full-map .map-control-panel:not(.collapsed)~.map-navigation{top:12px;right:8px;bottom:auto}
- .full-map .map-navigation button{width:33px;height:33px}
- .full-map .map-scale{right:49px;top:18px}
- .full-map:has(.map-selection-box:not([hidden])) .map-navigation{top:var(--selection-bottom,96px)}
- .full-map:has(.map-selection-box:not([hidden])) .map-scale{top:calc(var(--selection-bottom,96px) + 6px)}
+ /* The side tracks balance the label until the buttons need more room. */
+ .map-top-controls {
+  position:absolute;inset:12px 8px auto;z-index:5;pointer-events:none;
+  display:grid;grid-template-columns:1fr minmax(0,max-content) minmax(max-content,1fr);
+  align-items:start;gap:8px;
+ }
+ .full-map:has(.map-selection-box:not([hidden])) .map-top-controls {top:var(--selection-bottom,96px)}
+ .map-readout {grid-area:1/2;display:grid;justify-items:center;gap:6px;min-width:0;grid-template-columns:minmax(0,1fr)}
+ .map-readout .map-location-name {position:static;transform:none;max-width:100%;font-size:13px;padding:6px 12px}
+ .map-readout .map-location-name small {overflow:hidden;text-overflow:ellipsis}
+ .map-readout .map-scale {position:static;white-space:nowrap}
+ .full-map .map-navigation {grid-area:1/3;justify-self:end;position:static;pointer-events:auto}
+ .full-map .map-navigation button {width:33px;height:33px}
 }
+@media(min-width:768px){.map-top-controls,.map-readout{display:contents}}
 @media(max-width:767px) and (max-height:700px){
  .full-map .map-control-panel{height:min(55dvh,480px)}
- .full-map .map-navigation{grid-template-columns:repeat(2,31px)}
+ .full-map .map-navigation{display:grid;grid-template-columns:repeat(2,31px)}
  .full-map .map-navigation button{width:31px;height:31px}
- .full-map .map-scale{right:83px}
 }
-@media(max-width:767px) and (max-height:630px){.full-map .map-navigation{grid-template-columns:repeat(3,31px)}.full-map .map-scale{right:119px}}
+@media(max-width:767px) and (max-height:630px){.full-map .map-navigation{grid-template-columns:repeat(3,31px)}}
 @media(max-width:360px){.full-map .map-tabstrip button{font-size:11px;gap:3px}.full-map .map-tabstrip svg{width:12px;height:12px}}
 
 /* Category cards: card toggles a map layer; the separate arrow opens its points. */
@@ -331,7 +327,6 @@ body.map-mode{--sidebar:56px;overflow:hidden}
 @media(max-width:767px){.map-compact-rail{left:50%;right:auto;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));gap:12px;padding:6px 10px}.map-compact-rail #map-open-panel{order:10;border-right:0;border-left:1px solid #ffffff18;padding-left:5px}}
 .map-location-name{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:4;max-width:calc(100% - 110px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#251834ce;border:1px solid #e6cdee2e;border-radius:10px;padding:7px 15px;color:#fff;font-size:14px;font-weight:750;text-shadow:0 1px 3px #000;pointer-events:none}
 .map-location-name[hidden]{display:none}
-@media(max-width:767px){.map-location-name{top:9px;font-size:13px;padding:6px 12px}.full-map:has(.map-selection-box:not([hidden])) .map-location-name{top:var(--selection-bottom,96px)}}
 @media(max-width:360px){.map-compact-rail{gap:8px;padding:6px 8px}}
 
 .map-location-name{text-align:center}.map-location-name small{display:block;margin-top:2px;font-size:10px;color:#e3c8f3;font-weight:500}

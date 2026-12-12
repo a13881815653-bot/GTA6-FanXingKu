@@ -29,6 +29,13 @@ with sync_playwright() as w:
             assert abs(box['x']+box['width']/2-width/2)<2,box
         page.evaluate("""()=>{let m=window.__testMaps.at(-1),f=m.getSource('region-labels')._data.features.find(f=>f.properties.name==='傍湾区');m.jumpTo({center:f.geometry.coordinates,zoom:5.2})}""")
         expect(page.locator('#map-location-name')).to_contain_text('傍湾区',timeout=15000)
+        if width<768:
+            assert page.evaluate('''() => {
+                const rect = selector => document.querySelector(selector).getBoundingClientRect();
+                const name = rect('#map-location-name'), scale = rect('#map-scale');
+                const controls = rect('.map-navigation');
+                return name.bottom < scale.top && Math.max(name.right, scale.right) < controls.left;
+            }'''), 'Map readout overlaps the scale or controls'
         expect(page.locator('#map-native-notice')).to_be_hidden()
         page.wait_for_timeout(2000)
         assert native,native
